@@ -208,6 +208,33 @@ main{min-width:0;padding-block:26px 110px;padding-left:max(16px,env(safe-area-in
 .tbl tfoot td{font-weight:600;border-top:2px solid var(--line)}
 .cbar .track i.in{background:var(--pos)} .cbar .track i.out{background:var(--neg)}
 .rep-cbar[role="button"]{cursor:pointer}
+/* agenda compacta */
+.ag-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:10px 12px;background:var(--surface-2);border-radius:8px;margin-bottom:6px}
+.ag-sum b{font-family:var(--f-mono);font-weight:500}
+.ag-group{display:flex;justify-content:space-between;gap:10px;padding:12px 4px 4px;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.ag-list{display:grid}
+.ag-line{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 4px;border-top:1px solid var(--line);cursor:pointer;white-space:nowrap}
+.ag-line:hover{background:color-mix(in srgb,var(--surface-2) 55%,transparent)}
+.ag-d{font-family:var(--f-mono);font-size:.82rem;color:var(--muted)}
+.ag-line.late .ag-d{color:var(--neg);font-weight:500}
+.ag-t{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden}
+.ag-dot{width:8px;height:8px;flex:none}
+.ag-desc{font-weight:500;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}
+.ag-c{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;flex:1 1 0;min-width:0}
+.ag-v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
+.ag-b{padding:3px 10px}
+.ag-bi{display:none}
+@media (max-width:760px){
+  .ag-line{grid-template-columns:38px minmax(0,1fr) auto 28px;gap:6px;font-size:.9rem}
+  .ag-d{font-size:.74rem}
+  .ag-v{font-size:.84rem}
+  .ag-t{gap:5px}
+  .ag-dot{width:6px;height:6px}
+  .filters select{flex:1 1 140px}
+  .ag-c{display:none}
+  .ag-b{padding:2px 0;width:28px;justify-content:center}
+  .ag-bl{display:none} .ag-bi{display:inline}
+}
 /* categorias gráfico */
 .cbars{display:grid;gap:10px}
 .cbar{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:.9rem}
@@ -351,6 +378,7 @@ const S = {
   f: {kind:"", status:"", cat:"", src:"", q:""},
   invOpen: new Set(), lancView: (() => { try { return localStorage.getItem("livro-caixa-lancview") || "detalhado"; } catch { return "detalhado"; } })(),
   repTab: "fluxo", repYear: todayISO().slice(0,4), repPend: true, repCatType: "despesa", repPeriod: "", repData: null,
+  ag: {cat: "", dir: "", per: ""},
   balMonth: todayISO().slice(0,7), planMonth: todayISO().slice(0,7), balPend: (() => { try { return localStorage.getItem("livro-caixa-balpend") !== "0"; } catch { return true; } })()
 };
 const L = col => [...S.data[col].values()];
@@ -788,18 +816,75 @@ function vLancamentos(){
   </section>`;
 }
 
+function agendaFiltered(){
+  const f = S.ag, today = todayISO(), out = [];
+  const m0 = today.slice(0,7), m1 = addMonthsKey(m0, 1);
+  for (const i of agenda()) {
+    let it = i;
+    if (f.cat) {
+      if (i.t) { if (i.t.categoryId !== f.cat) continue; }
+      else {
+        const c = sum(i.inv.s.items.filter(t => t.categoryId === f.cat), t => (t.kind === "cartao_estorno" ? -1 : 1) * t.amount);
+        if (c <= 0) continue;
+        it = {...i, amount: Math.min(c, i.amount), partial: true};
+      }
+    }
+    if (f.dir === "out" && i.dir !== "out") continue;
+    if (f.dir === "in" && i.dir !== "in") continue;
+    if (f.per === "late" && !(i.date < today)) continue;
+    if (f.per === "7" && !(i.date <= addDays(today, 7))) continue;
+    if (f.per === "m0" && !(i.date.slice(0,7) <= m0)) continue;
+    if (f.per === "m1" && i.date.slice(0,7) !== m1) continue;
+    out.push(it);
+  }
+  return out;
+}
+function agLine(i, today){
+  const late = i.date < today, cls = i.dir === "in" ? "pos" : i.dir === "out" ? "neg" : "";
+  const sign = i.dir === "in" ? "+" : i.dir === "out" ? "−" : "";
+  if (i.t) {
+    const t = i.t, c = get("categories", t.categoryId);
+    const lbl = t.kind === "receita" ? "Receber" : t.kind === "transferencia" ? "Efetivar" : "Pagar";
+    return `<div class="ag-line${late ? " late" : ""}" data-act="edit-tx" data-id="${t.id}" tabindex="0" role="button" title="${esc(t.description)}${late ? " (vencida)" : ""}">
+      <span class="ag-d">${fdateShort(i.date)}</span>
+      <span class="ag-t"><i class="dot ag-dot" style="background:${esc(c ? c.color : "transparent")}"></i><span class="ag-desc">${esc(t.description)}</span><span class="ag-c">${c ? esc(c.name) : esc(KIND_LABEL[t.kind])} · ${esc(srcLabel(t))}</span></span>
+      <span class="ag-v ${cls}">${sign}${money(i.amount)}</span>
+      <button class="btn sm ag-b" data-act="settle" data-id="${t.id}" aria-label="${lbl}: ${esc(t.description)}"><span class="ag-bl">${lbl}</span><span class="ag-bi" aria-hidden="true">✓</span></button>
+    </div>`;
+  }
+  const card = get("cards", i.inv.cardId);
+  return `<div class="ag-line${late ? " late" : ""}" data-act="open-invoice" data-card="${i.inv.cardId}" data-key="${i.inv.key}" tabindex="0" role="button" title="${esc(i.title)}">
+    <span class="ag-d">${fdateShort(i.date)}</span>
+    <span class="ag-t"><i class="dot ag-dot" style="background:${esc(card ? card.color : "transparent")}"></i><span class="ag-desc">${esc(i.title)}</span><span class="ag-c">${i.partial ? `só ${esc(get("categories", S.ag.cat)?.name || "")} · ` : ""}Cartão${i.inv.s.status === "aberta" ? " · fatura aberta" : ""}</span></span>
+    <span class="ag-v neg">−${money(i.amount)}</span>
+    <button class="btn sm ag-b" data-act="pay-invoice" data-card="${card ? card.id : ""}" data-key="${i.inv.key}" aria-label="Pagar ${esc(i.title)}"><span class="ag-bl">Pagar</span><span class="ag-bi" aria-hidden="true">✓</span></button>
+  </div>`;
+}
 function vAgenda(){
-  const today = todayISO(), wk = addDays(today, 7);
-  const ag = agenda();
-  const block = (dir, title) => {
-    const items = ag.filter(i => dir === "out" ? i.dir !== "in" : i.dir === "in");
-    const groups = [["Vencidos", items.filter(i => i.date < today)], ["Próximos 7 dias", items.filter(i => i.date >= today && i.date <= wk)], ["Depois", items.filter(i => i.date > wk)]];
-    const total = sum(items.filter(i => i.dir !== "move"), i => i.amount);
-    return `<section class="panel"><div class="panel-h"><h2>${title}</h2><span class="num ${dir === "in" ? "pos" : "neg"}">${money(total)}</span></div>
-      ${items.length ? groups.filter(g => g[1].length).map(([g, list]) => `<p class="eyebrow" style="margin:10px 0 2px">${g}</p><div class="rows">${list.map(agendaRow).join("")}</div>`).join("") : `<p class="empty">Nada ${dir === "in" ? "a receber" : "a pagar"}.</p>`}
-    </section>`;
-  };
-  return head("A pagar e receber", "Pendentes não alteram o saldo até serem efetivados") + `<div class="grid2">${block("out", "Contas a pagar")}${block("in", "Contas a receber")}</div>`;
+  const today = todayISO(), wk = addDays(today, 7), f = S.ag;
+  const items = agendaFiltered();
+  const pagar = sum(items.filter(i => i.dir === "out"), i => i.amount), receber = sum(items.filter(i => i.dir === "in"), i => i.amount);
+  const groups = [["Vencidos", items.filter(i => i.date < today)], ["Próximos 7 dias", items.filter(i => i.date >= today && i.date <= wk)], ["Depois", items.filter(i => i.date > wk)]];
+  const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`;
+  const cats = L("categories").sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
+  const catName = f.cat ? get("categories", f.cat)?.name : "", catType = f.cat ? get("categories", f.cat)?.type : "";
+  return head("A pagar e receber", "Pendentes não alteram o saldo até serem efetivados") + `
+  <section class="panel">
+    <div class="filters" style="margin-bottom:12px">
+      <select id="ag-cat" aria-label="Categoria">${opt("", "Todas as categorias", f.cat)}<optgroup label="Despesas">${cats.filter(c => c.type === "despesa").map(c => opt(c.id, c.name, f.cat)).join("")}</optgroup><optgroup label="Receitas">${cats.filter(c => c.type === "receita").map(c => opt(c.id, c.name, f.cat)).join("")}</optgroup></select>
+      <select id="ag-dir" aria-label="Tipo">${opt("", "A pagar e a receber", f.dir)}${opt("out", "Só a pagar", f.dir)}${opt("in", "Só a receber", f.dir)}</select>
+      <select id="ag-per" aria-label="Período">${opt("", "Todos os vencimentos", f.per)}${opt("late", "Só vencidos", f.per)}${opt("7", "Até 7 dias", f.per)}${opt("m0", "Até o fim deste mês", f.per)}${opt("m1", "Próximo mês", f.per)}</select>
+      ${f.cat || f.dir || f.per ? `<button class="linkbtn" data-act="ag-clear">Limpar filtros</button>` : ""}
+    </div>
+    <div class="ag-sum">
+      ${f.dir !== "in" && catType !== "receita" ? `<span>A pagar <b class="neg">${money(pagar)}</b></span>` : ""}
+      ${f.dir !== "out" && catType !== "despesa" ? `<span>A receber <b class="pos">${money(receber)}</b></span>` : ""}
+      ${!f.dir && !catType ? `<span>Saldo <b class="${receber - pagar < 0 ? "neg" : "pos"}">${money(receber - pagar)}</b></span>` : ""}
+      <span class="muted small">${items.length} ${items.length === 1 ? "item" : "itens"}${catName ? ` em ${esc(catName)}` : ""}</span>
+    </div>
+    ${items.length ? groups.filter(g => g[1].length).map(([g, list]) => `<div class="ag-group"><span>${g}</span><span class="num">${money(sum(list.filter(i => i.dir !== "move"), i => (i.dir === "in" ? 1 : -1) * i.amount))}</span></div><div class="ag-list">${list.map(i => agLine(i, today)).join("")}</div>`).join("") : `<p class="empty">Nada pendente${f.cat || f.dir || f.per ? " com esses filtros" : ""}.</p>`}
+    ${f.cat ? `<p class="small muted" style="margin-top:10px">Com filtro de categoria, as faturas de cartão mostram só a parte da categoria escolhida.</p>` : ""}
+  </section>`;
 }
 
 function monthBalance(m, incPend){
@@ -1792,6 +1877,7 @@ document.addEventListener("click", e => {
     case "rep-year": S.repYear = String(+S.repYear + +el.dataset.d); render(); break;
     case "rep-export": repExport(); break;
     case "rep-cat-open": S.month = `${S.repYear}-${S.repPeriod}`; S.f = {kind: "", status: S.repPend ? "" : "efetivada", cat: id, src: "", q: ""}; location.hash = "lancamentos"; break;
+    case "ag-clear": S.ag = {cat: "", dir: "", per: ""}; render(); break;
     case "bal-month": S.balMonth = addMonthsKey(S.balMonth, +el.dataset.d); render(); break;
     case "bal-cat": S.month = S.balMonth; S.f = {kind: "", status: S.balPend ? "" : "efetivada", cat: id, src: "", q: ""}; location.hash = "lancamentos"; break;
     case "acct-month": S.acctMonth = addMonthsKey(S.acctMonth, +el.dataset.d); render(); break;
@@ -1836,6 +1922,8 @@ document.addEventListener("change", e => {
   if (e.target.name === "rep-cat") { S.repCatType = e.target.value; render(); return; }
   if (e.target.id === "rep-period") { S.repPeriod = e.target.value; render(); return; }
   if (e.target.id === "rep-pend") { S.repPend = e.target.checked; render(); return; }
+  const agMap = {"ag-cat": "cat", "ag-dir": "dir", "ag-per": "per"};
+  if (agMap[e.target.id]) { S.ag[agMap[e.target.id]] = e.target.value; render(); return; }
   if (e.target.id === "bal-pend") { S.balPend = e.target.checked; try { localStorage.setItem("livro-caixa-balpend", S.balPend ? "1" : "0"); } catch {} render(); return; }
   if (map[e.target.id]) { S.f[map[e.target.id]] = e.target.value; const l = $("#lanc-list"); if (l) l.innerHTML = lancList(); }
   if (e.target.id === "import-file") {
