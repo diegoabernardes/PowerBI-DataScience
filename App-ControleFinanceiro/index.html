@@ -382,12 +382,30 @@ dialog form{display:flex;flex-direction:column;max-height:calc(100vh - 34px)}
 .pj-verdict.pos{background:var(--pos-bg);color:var(--pos)}
 .pj-verdict.neg{background:var(--neg-bg);color:var(--neg)}
 .pj-verdict.warn{background:var(--warn-bg);color:var(--warn)}
+.gd-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:12px}
+.gd-tog{flex:none;font-size:.88rem}
+.gd{border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
+.gd-main{background:var(--surface-2);border-color:transparent}
+.gd .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:1.3rem;font-weight:500;margin-top:6px;overflow-wrap:anywhere}
+.gd-main .v{font-size:1.65rem}
+.gd .v small{font-size:.6em;color:var(--muted);font-weight:400;margin-left:2px}
+.gd .v.pos{color:var(--pos)} .gd .v.neg{color:var(--neg)}
+.gd .h{font-size:.8rem;color:var(--muted);margin-top:2px}
+.gd-note{margin-top:10px}
+.fx-ask.open{border:1px dashed var(--accent);border-radius:8px;padding:10px}
+.gd-note summary{cursor:pointer;color:var(--accent);font-weight:500;width:max-content}
+.gd-note p{margin-top:6px}
 /* metas */
 .goal h2{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
 .goal-txt{margin-top:8px}
 .goal-grid{align-items:start}
 @media (max-width:760px){
   .pj-filters select{flex:1 1 140px}
+  .gd-grid{grid-template-columns:1fr 1fr;gap:8px}
+  .gd-main,.gd-free{grid-column:1 / -1}
+  .gd{padding:10px 12px}
+  .gd .v{font-size:1.05rem}
+  .gd-main .v{font-size:1.4rem}
   .pj-bal{min-width:0}
   .pj-dh{gap:6px;padding-inline:4px}
   .pj-date{font-size:.8rem}
@@ -1216,6 +1234,53 @@ function simLine(s){
     <span class="sim-acts"><button class="btn sm" data-act="sim-apply" data-id="${esc(s.id)}" title="Criar os lançamentos de verdade">Lançar</button><button class="btn sm ghost" data-act="sim-del" data-id="${esc(s.id)}" aria-label="Remover simulação ${esc(s.desc)}">×</button></span>
   </div>`;
 }
+// gasto médio por dia do mês atual: despesas das contas + compras no cartão (menos estornos), pela data do lançamento.
+// Contas fixas = despesas repetidas todo mês, parcelas do cartão e despesas que aparecem uma vez por mês com a mesma descrição e categoria (no mês anterior ou no próximo).
+const gdKey = t => `${bkKey(t.description)}|${t.categoryId || ""}`;
+// classificador de conta fixa para um mês; a marcação manual do lançamento (t.fixed) sempre vale
+function gdFixer(mk){
+  const cnt = k0 => { const c = new Map(); for (const t of L("transactions")) if (t.kind === "despesa" && t.date && t.date.slice(0, 7) === k0) { const k = gdKey(t); if (!k.startsWith("|")) c.set(k, (c.get(k) || 0) + 1); } return c; };
+  const cur = cnt(mk), prev = cnt(addMonthsKey(mk, -1)), next = cnt(addMonthsKey(mk, 1));
+  return t => typeof t.fixed === "boolean" ? (t.kind === "despesa" || t.kind === "cartao_despesa") && t.fixed
+    : t.kind === "despesa" ? (!!t.groupId || (cur.get(gdKey(t)) === 1 && (prev.get(gdKey(t)) === 1 || next.get(gdKey(t)) === 1)))
+    : t.kind === "cartao_despesa" && (!!t.groupId || /\(\d{1,2}\/\d{1,2}\)\s*$/.test(t.description || ""));
+}
+function dailySpend(accId){
+  const t0 = todayISO(), mk = t0.slice(0, 7), [y, m] = mk.split("-").map(Number), nd = new Date(y, m, 0).getDate(), nAcc = L("accounts").length;
+  const isFix = gdFixer(mk);
+  const G = {mk, nd, end: `${mk}-${pad(nd)}`, day: +t0.slice(8, 10), vr: 0, vrDone: 0, fx: 0, fxDone: 0, fxN: 0};
+  for (const t of L("transactions")) {
+    if (!t.date || t.date.slice(0, 7) !== mk) continue;
+    let v;
+    if (t.kind === "despesa") { if (accId && t.accountId !== accId) continue; v = t.amount; }
+    else if (t.kind === "cartao_despesa" || t.kind === "cartao_estorno") {
+      if (accId) { const c = get("cards", t.cardId); if (!c || (c.payAccountId ? c.payAccountId !== accId : nAcc > 1)) continue; }
+      v = t.kind === "cartao_despesa" ? t.amount : -t.amount;
+    } else continue;
+    const done = t.status !== "pendente" && t.date <= t0;
+    if (isFix(t)) { G.fx += v; G.fxN++; if (done) G.fxDone += v; } else { G.vr += v; if (done) G.vrDone += v; }
+  }
+  return G;
+}
+function gdFixOn(){ try { return localStorage.getItem("livro-caixa-gdfix") === "1"; } catch { return false; } }
+function pjSpendCard(P){
+  const G = dailySpend(S.pj.acc), left = G.nd - G.day + 1, inc = gdFixOn();
+  const tot = G.vr + (inc ? G.fx : 0), done = G.vrDone + (inc ? G.fxDone : 0);
+  const inMonth = P.days.filter(d => d.date <= G.end), minC = inMonth.length ? Math.min(...inMonth.map(d => d.close)) : P.start;
+  const free = Math.floor(minC / left);
+  const pd = v => `${money(Math.round(v))}<small>/dia</small>`;
+  return `<section class="panel pj-gd">
+    <div class="panel-h"><div><h2>Gasto médio por dia</h2><p class="small muted">${fmonthLong(G.mk)} · tudo que está lançado no mês, sem separar por categoria</p></div>
+      <label class="toggle gd-tog"><input type="checkbox" id="gd-fix" ${inc ? "checked" : ""}> Incluir contas fixas na média</label></div>
+    <div class="gd-grid">
+      <div class="gd gd-main"><div class="eyebrow">${inc ? "Média do mês" : "Gasto do dia a dia"}</div><div class="v">${pd(tot / G.nd)}</div><div class="h">${money(tot)} ${inc ? "em gastos" : "sem as contas fixas"} ÷ ${G.nd} dias</div></div>
+      <div class="gd"><div class="eyebrow">Contas fixas</div><div class="v">${money(G.fx)}</div><div class="h">${G.fxN} ${G.fxN === 1 ? "lançamento" : "lançamentos"} no mês · ${inc ? "incluídas na média" : "fora da média"}</div></div>
+      <div class="gd"><div class="eyebrow">Ritmo até hoje</div><div class="v">${pd(done / G.day)}</div><div class="h">${money(done)} já gastos em ${G.day} ${G.day === 1 ? "dia" : "dias"}</div></div>
+      <div class="gd gd-free"><div class="eyebrow">Pode gastar por dia</div><div class="v ${free > 0 ? "pos" : "neg"}">${free > 0 ? pd(free) : "Sem folga"}</div><div class="h">${free > 0 ? `até ${fdateShort(G.end)} sem o saldo ficar negativo (${left} ${left === 1 ? "dia" : "dias"})` : "o saldo previsto já fica negativo neste mês"}</div></div>
+    </div>
+    <details class="gd-note small muted"><summary>Como é calculado</summary><p>Gastos = despesas das contas (pagas e a pagar) + compras no cartão pela data da compra, menos estornos. Transferências e pagamentos de fatura ficam de fora para não contar duas vezes. Contas fixas = lançamentos marcados como “Conta fixa” e, nos não marcados, despesas lançadas com “Repetir todo mês”, parcelas do cartão e despesas que aparecem uma vez por mês com a mesma descrição e categoria, no mês anterior ou já lançadas para o próximo (como a conta de luz). “Pode gastar por dia” divide o menor saldo previsto até o fim do mês pelos dias que faltam, já descontando tudo que está lançado para pagar, inclusive as contas fixas.</p></details>
+  </section>`;
+}
 function vFluxo(){
   const accs = L("accounts");
   if (!accs.length) return head("Saldo dia a dia", "Projeção do saldo das contas") + `<section class="panel"><p class="empty">Cadastre uma conta bancária para ver a projeção. <button class="linkbtn" data-act="new-account">Cadastrar conta</button></p></section>`;
@@ -1240,6 +1305,7 @@ function vFluxo(){
     <div class="kpi"><div class="eyebrow">Menor saldo</div><div class="v ${P.min.close < 0 ? "neg" : ""}">${money(P.min.close)}</div><div class="h">em ${fdate(P.min.date)}</div></div>
     <div class="kpi"><div class="eyebrow">Saldo em ${fdateShort(last.date)}</div><div class="v ${last.close < 0 ? "neg" : ""}">${money(last.close)}</div><div class="h">+${money(P.inn)} · −${money(P.out)}</div></div>
   </section>
+  ${pjSpendCard(P)}
   <section class="panel">
     <div class="panel-h"><h2>Saldo previsto</h2><div class="legend"><span><i class="sw res line"></i>Saldo no fim do dia</span>${B ? `<span><i class="sw base line"></i>Sem simulação</span>` : ""}<span><i class="sw out"></i>Abaixo de zero</span></div></div>
     <div class="chart-wrap"><div class="tip" hidden></div><div class="chart pj-chart" id="ch-daily"></div></div>
@@ -1884,6 +1950,23 @@ function draftFrom(t){
   if (t.kind.startsWith("cartao")) { d.kind = "cartao"; d.cardKind = t.kind; }
   return d;
 }
+// "Conta fixa": marcação manual que vale para o gasto do dia a dia. Sem marcação, o app decide sozinho.
+function fixedAuto(d, editing){
+  if (editing) { const t = get("transactions", DEDIT); return t ? gdFixer(t.date.slice(0, 7))(t) : false; }
+  return d.kind === "despesa" ? +d.repeat > 1 : d.kind === "cartao" && d.cardKind === "cartao_despesa" && +d.installments > 1;
+}
+function fixedField(d, editing){
+  const rep = !editing && d.kind === "despesa" && +d.repeat > 1, set = typeof d.fixed === "boolean";
+  if (rep) {
+    const cur = set ? (d.fixed ? "fixa" : "temp") : "";
+    return `<div class="field fx-ask${set ? "" : " open"}"><span>Esta despesa é uma conta fixa?</span>
+      ${radios("repKind", [["fixa", "Sim, conta fixa"], ["temp", `Não, só ${d.repeat} meses`]], cur)}
+      <small class="hint">${!set ? "Conta fixa (aluguel, internet, escola) se repete sem data para acabar e fica fora do gasto do dia a dia. Se é algo com fim, como um acordo ou um curso, escolha só repetir." : d.fixed ? `Marcada como conta fixa: os ${d.repeat} meses ficam fora do gasto do dia a dia. Perto do último mês, lance mais meses.` : `Só repetir: os ${d.repeat} meses entram no gasto do dia a dia como qualquer despesa.`}</small></div>`;
+  }
+  const on = set ? d.fixed : fixedAuto(d, editing);
+  const tip = on && !editing && d.kind === "despesa" ? "Dica: use “Repetir todo mês” para deixar os próximos meses previstos no Saldo dia a dia." : "Contas fixas ficam separadas do gasto do dia a dia no Saldo dia a dia.";
+  return `<div class="field"><label class="toggle"><input type="checkbox" name="fixedBox" id="tx-fixed" ${on ? "checked" : ""}> Conta fixa${set ? "" : on ? " (reconhecida automaticamente)" : ""}</label><small class="hint">${tip}</small></div>`;
+}
 function txBody(d, editing){
   const accs = L("accounts"), cards = L("cards");
   const catType = d.kind === "receita" ? "receita" : "despesa";
@@ -1914,6 +1997,7 @@ function txBody(d, editing){
     }
     h += `<div class="frow">${field("Cartão", `<select name="cardId" id="tx-card">${opts(cards, d.cardId)}</select>`)}${invField}</div>`;
     h += `<div class="frow">${catField}${d.cardKind === "cartao_despesa" && !editing ? field("Parcelas", `<select name="installments" id="tx-inst">${Array.from({length: 24}, (_, i) => `<option value="${i + 1}" ${String(i + 1) === String(d.installments) ? "selected" : ""}>${i === 0 ? "À vista" : `${i + 1}x`}</option>`).join("")}</select>`, +d.installments > 1 ? `${d.installments}x de ${money(Math.floor(parseMoney(d.amount) / +d.installments) || 0)}, uma por fatura` : "") : ""}</div>`;
+    if (d.cardKind === "cartao_despesa") h += fixedField(d, editing);
   } else if (d.kind === "transferencia") {
     h += field(d.status === "pendente" ? "Data prevista" : "Data", `<input type="date" name="date" id="tx-date" value="${esc(d.date)}" required>`) + `</div>`;
     h += `<div class="frow">${field("Sai da conta", `<select name="accountId" id="tx-acc">${opts(accs, d.accountId)}</select>`)}${field("Entra na conta", `<select name="toAccountId" id="tx-to">${opts(accs.filter(a => a.id !== d.accountId), d.toAccountId, "Escolha")}</select>`)}</div>`;
@@ -1926,6 +2010,7 @@ function txBody(d, editing){
     h += field("Situação", radios("status", [["efetivada", d.kind === "receita" ? "Recebida" : "Paga"], ["pendente", d.kind === "receita" ? "A receber" : "A pagar"]], d.status),
       d.status === "pendente" ? "Pendente não altera o saldo até ser efetivado." : "");
     if (!editing && !isPay) h += field("Repetir todo mês", `<select name="repeat" id="tx-rep">${repeatOpts}</select>`, +d.repeat > 1 ? "Os meses seguintes entram como pendentes, com o mesmo valor." : "");
+    if (d.kind === "despesa") h += fixedField(d, editing);
   }
   h += field("Observação", `<textarea name="notes" id="tx-notes" maxlength="500">${esc(d.notes)}</textarea>`);
   return h;
@@ -1945,9 +2030,12 @@ function openTx(draft, editingId){
       if ((n === "cardId" || n === "date") && D.kind === "cartao" && !D.invoiceManual) { const c = get("cards", D.cardId); if (c && D.date) D.invoice = invoiceFor(c, D.date); }
       if (n === "kind" && D.kind === "cartao" && !D.invoice) { const c = get("cards", D.cardId); if (c) D.invoice = invoiceFor(c, D.date); }
       if (n === "kind") D.categoryId = "";
-      if (["kind", "cardKind", "cardId", "date", "status", "installments", "repeat", "accountId", "invoice"].includes(n)) {
+      if (n === "fixedBox") D.fixed = e.target.checked;
+      if (n === "repKind") D.fixed = e.target.value === "fixa";
+      if (["kind", "cardKind", "cardId", "date", "status", "installments", "repeat", "accountId", "invoice", "fixedBox", "repKind"].includes(n)) {
         $("#dlg-body").innerHTML = txBody(D, !!DEDIT);
         const el = form.querySelector(`[name="${n}"]${e.target.type === "radio" ? ":checked" : ""}`); if (el) el.focus();
+        if (n === "repeat") { const q = form.querySelector(".fx-ask.open"); if (q) q.scrollIntoView({block: "nearest", behavior: "smooth"}); }
       }
     }
   });
@@ -1970,6 +2058,7 @@ function commitTx(d){
     const card = get("cards", d.cardId); if (!card) return "Escolha o cartão.";
     Object.assign(base, {kind: d.cardKind === "cartao_estorno" ? "cartao_estorno" : "cartao_despesa", cardId: card.id, invoice: d.invoice || invoiceFor(card, d.date), status: "efetivada"});
   } else return "Escolha o tipo de lançamento.";
+  if (typeof d.fixed === "boolean" && (base.kind === "despesa" || base.kind === "cartao_despesa")) base.fixed = d.fixed;
 
   if (DEDIT) { const old = get("transactions", DEDIT); Store.put("transactions", {...old, ...base, id: DEDIT}); toast("Lançamento salvo."); return; }
   const n = base.kind === "cartao_despesa" ? Math.max(1, +d.installments || 1) : (base.kind === "despesa" || base.kind === "receita") ? Math.max(1, +d.repeat || 1) : 1;
@@ -3045,6 +3134,7 @@ document.addEventListener("change", e => {
   }
   if (e.target.dataset && e.target.dataset.sim) { const sm = S.sims.find(x => x.id === e.target.dataset.sim); if (sm) { sm.on = e.target.checked; simsSave(); render(); } return; }
   if (e.target.id === "pj-acc") { S.pj.acc = e.target.value; render(); return; }
+  if (e.target.id === "gd-fix") { try { localStorage.setItem("livro-caixa-gdfix", e.target.checked ? "1" : "0"); } catch {} render(); return; }
   if (e.target.id === "pj-h") { S.pj.h = +e.target.value || 90; render(); return; }
   const agMap = {"ag-cat": "cat", "ag-dir": "dir", "ag-per": "per"};
   if (agMap[e.target.id]) { S.ag[agMap[e.target.id]] = e.target.value; render(); return; }
