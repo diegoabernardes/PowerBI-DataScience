@@ -27,7 +27,7 @@ Aplicativo web de uma página só (HTML + JavaScript, sem dependências) para co
 - **Lançamentos detalhados ou por fatura**: na tela de Lançamentos, a opção "Por fatura" junta as compras e estornos do cartão em uma linha por fatura (no mês de vencimento), que pode ser expandida para ver os itens.
 - **Painel** com saldo, valores a pagar e a receber, saldo previsto, vencimentos dos próximos 30 dias e despesas do mês por categoria.
 - **Relatórios**: fluxo de caixa anual com gráfico de receitas, despesas e resultado por mês, evolução do saldo em contas (com previsão), tabela exportável para Excel e relatório de receitas ou despesas por categoria no ano ou no mês.
-- **Importar extratos do banco** (OFX, CSV, TXT, XLS e XLSX), genérico para qualquer banco. Já testado com arquivos no formato de Itaú, Banco do Brasil, Bradesco, Sicredi, Inter e Nubank (conta e fatura). Ele faz o seguinte:
+- **Importar dados** (menu que reúne o extrato bancário e a planilha de lançamentos; o botão "Importar do Excel" da tela de Lançamentos leva direto à planilha). **Extrato do banco** (OFX, CSV, TXT, XLS e XLSX), genérico para qualquer banco. Já testado com arquivos no formato de Itaú, Banco do Brasil, Bradesco, Sicredi, Inter e Nubank (conta e fatura). Ele faz o seguinte:
   - Reconhece sozinho as colunas (data, descrição, valor ou crédito/débito, tipo D/C), o banco, a codificação do arquivo e as linhas de saldo e total. Se algo sair errado, dá para ajustar as colunas à mão ou inverter os sinais.
   - Mostra uma tela de revisão antes de gravar. Em cada linha você escolhe a ação e a categoria, com filtros Todos, Novos, Conciliados e Fora.
   - Concilia com o que já está lançado:
