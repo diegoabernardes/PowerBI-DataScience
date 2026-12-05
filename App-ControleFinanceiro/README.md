@@ -17,7 +17,17 @@ Aplicativo web de uma página só (HTML + JavaScript, sem dependências) para co
 - **Lançamentos detalhados ou por fatura**: na tela de Lançamentos, a opção "Por fatura" junta as compras e estornos do cartão em uma linha por fatura (no mês de vencimento), que pode ser expandida para ver os itens.
 - **Painel** com saldo, valores a pagar e a receber, saldo previsto, vencimentos dos próximos 30 dias e despesas do mês por categoria.
 - **Relatórios**: fluxo de caixa anual com gráfico de receitas, despesas e resultado por mês, evolução do saldo em contas (com previsão), tabela exportável para Excel e relatório de receitas ou despesas por categoria no ano ou no mês.
-- **Importar do Excel**: duas importações (transações em contas e compras no cartão, com cartão e mês de vencimento da fatura). Cada uma tem um modelo .xlsx para baixar, com uma linha de exemplo e uma aba de instruções, além de prévia antes de gravar, aviso de duplicados e opção de desfazer a importação.
+- **Importar extratos do banco** (OFX, CSV, TXT, XLS e XLSX), genérico para qualquer banco. Já testado com arquivos no formato de Itaú, Banco do Brasil, Bradesco, Sicredi, Inter e Nubank (conta e fatura). Ele faz o seguinte:
+  - Reconhece sozinho as colunas (data, descrição, valor ou crédito/débito, tipo D/C), o banco, a codificação do arquivo e as linhas de saldo e total. Se algo sair errado, dá para ajustar as colunas à mão ou inverter os sinais.
+  - Mostra uma tela de revisão antes de gravar. Em cada linha você escolhe a ação e a categoria, com filtros Todos, Novos, Conciliados e Fora.
+  - Concilia com o que já está lançado:
+    - dá baixa nos lançamentos pendentes de valor e data próximos;
+    - reconhece pagamentos de fatura e transferências entre as suas contas;
+    - marca o que já foi importado, pelo ID do OFX ou por valor, data e descrição parecida.
+  - Na fatura do cartão, separa compras e estornos, ignora a linha de pagamento (que entra pelo extrato da conta) e reconhece "Parcela 3/10", criando as parcelas futuras nas faturas seguintes.
+  - Aprende categorias: o que você escolhe vira regra para as próximas importações. O histórico de lançamentos também serve de sugestão, e as regras aparecem e podem ser apagadas em Categorias.
+  - Lembra em qual conta ou cartão foi lançado cada banco. Desfazer a importação devolve à situação de pendente os lançamentos que tinham sido baixados.
+- **Planilha modelo**: duas importações por planilha (transações em contas e compras no cartão, com cartão e mês de vencimento da fatura). Cada uma tem um modelo .xlsx para baixar, com uma linha de exemplo e uma aba de instruções, além de prévia antes de gravar, aviso de duplicados e opção de desfazer a importação.
 - **Backup** em JSON (copiar e importar).
 
 ## Como usar
