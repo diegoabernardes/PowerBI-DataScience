@@ -419,6 +419,46 @@ dialog form{display:flex;flex-direction:column;max-height:calc(100vh - 34px)}
   .sim-line .ag-c{flex:none}
       .sim-acts{grid-column:2 / -1;justify-content:flex-end}
 }
+/* importação de extratos */
+.bk-hero{display:grid;gap:12px}
+.bk-drop{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.bk-banks{display:flex;flex-wrap:wrap;gap:6px}
+.bk-help summary{cursor:pointer;color:var(--accent);font-weight:500}
+.bk-help ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;color:var(--muted);font-size:.88rem}
+.bk-top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:12px}
+.bk-top .field{flex:1 1 220px}
+.bk-tools{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.bk-cols{border:1px dashed var(--line);border-radius:8px;padding:12px;margin-bottom:12px;display:grid;gap:10px}
+.bk-cols-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bk-tabs{margin-bottom:6px}
+.bk-tabs b{font-family:var(--f-mono);font-weight:500;margin-left:2px}
+.bk-list{display:grid}
+.bk-row{display:grid;grid-template-columns:22px 48px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:9px 4px;border-top:1px solid var(--line)}
+.bk-row input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.bk-row.off .bk-desc,.bk-row.off .bk-v,.bk-row.off .bk-d{opacity:.45}
+.bk-row.off .bk-desc{text-decoration:line-through}
+.bk-d{font-family:var(--f-mono);font-size:.82rem;color:var(--muted)}
+.bk-desc{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk-v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.bk-sub{grid-column:3 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.bk-sub select{width:auto;max-width:100%;padding:4px 8px;font-size:.84rem}
+.bk-sub select.empty{color:var(--muted);border-style:dashed}
+.bk-src{font-size:.78rem;color:var(--muted)}
+.bk-foot{display:grid;gap:10px;position:sticky;bottom:12px;box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.bk-sum{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+.bk-sum b{font-family:var(--f-mono);font-weight:500}
+.bk-foot .hact{justify-content:flex-end}
+.btn:disabled{opacity:.5;cursor:default}
+@media (max-width:760px){
+  .bk-row{grid-template-columns:20px 40px minmax(0,1fr) auto;gap:4px 6px;font-size:.9rem}
+  .bk-sub{grid-column:2 / -1}
+  .bk-sub select{flex:1 1 140px}
+  .bk-tools{margin-left:0}
+  .bk-foot{bottom:calc(70px + env(safe-area-inset-bottom,0px));padding:10px 12px;gap:8px}
+  .bk-foot .bk-tip,.bk-foot .hact [data-act=bk-cancel]{display:none}
+  .bk-foot .hact .btn{flex:1}
+  .bk-tabs label span{font-size:.8rem;padding:6px 4px}
+}
 @media (prefers-reduced-motion:no-preference){ .btn,.tile,.row{transition:background .12s,border-color .12s} }
 </style>
 
@@ -475,7 +515,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
 
 /* ---------- estado ---------- */
-const COLS = ["accounts", "cards", "categories", "transactions", "budgets", "goals"];
+const COLS = ["accounts", "cards", "categories", "transactions", "budgets", "goals", "rules"];
 const S = {
   data: Object.fromEntries(COLS.map(c => [c, new Map()])),
   mode: "loading", loaded: false, stale: false,
@@ -484,7 +524,7 @@ const S = {
   f: {kind:"", status:"", cat:"", src:"", q:""},
   invOpen: new Set(), lancView: (() => { try { return localStorage.getItem("livro-caixa-lancview") || "detalhado"; } catch { return "detalhado"; } })(),
   repTab: "fluxo", repYear: todayISO().slice(0,4), repPend: true, repCatType: "despesa", repPeriod: "", repData: null,
-  ag: {cat: "", dir: "", per: ""},
+  ag: {cat: "", dir: "", per: ""}, bk: null,
   pj: {h: 90, acc: "", open: new Set()}, pjData: null, sims: simsLoad(),
   balMonth: todayISO().slice(0,7), planMonth: todayISO().slice(0,7), balPend: (() => { try { return localStorage.getItem("livro-caixa-balpend") !== "0"; } catch { return true; } })()
 };
@@ -669,7 +709,7 @@ const ICON = {
   mais:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'
 };
 const svg = k => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
-const ROUTES = [["painel","Painel"],["contas","Contas"],["cartoes","Cartões"],["lancamentos","Lançamentos"],["agenda","A pagar e receber"],["fluxo","Saldo dia a dia"],["planejamento","Planejamento"],["metas","Metas"],["balanco","Balanço mensal"],["relatorios","Relatórios"],["importar","Importar do Excel"],["categorias","Categorias"],["ajustes","Ajustes"]];
+const ROUTES = [["painel","Painel"],["contas","Contas"],["cartoes","Cartões"],["lancamentos","Lançamentos"],["agenda","A pagar e receber"],["fluxo","Saldo dia a dia"],["planejamento","Planejamento"],["metas","Metas"],["balanco","Balanço mensal"],["relatorios","Relatórios"],["importar","Importar extratos"],["categorias","Categorias"],["ajustes","Ajustes"]];
 const BOTTOM = [["painel","Painel"],["contas","Contas"],["cartoes","Cartões"],["lancamentos","Lançam."],["agenda","Agenda"],["mais","Mais"]];
 const COLORS = ["#0d5c4c","#2f6fb0","#7b4bb3","#b0397a","#c2542d","#a87b00","#4f7d2a","#5b6b65"];
 
@@ -1742,7 +1782,7 @@ function vCategorias(){
   const used = id => L("transactions").filter(t => t.categoryId === id).length;
   const list = type => { const l = cats.filter(c => c.type === type); return l.length ? `<div class="list-simple">${l.map(c => `<div><span class="chip" style="color:var(--ink)"><i class="dot" style="background:${esc(c.color)}"></i>${esc(c.name)}</span><span class="hact"><span class="small muted">${used(c.id)} lanç.</span><button class="btn sm" data-act="edit-cat" data-id="${c.id}">Editar</button></span></div>`).join("")}</div>` : `<p class="empty">Nenhuma categoria.</p>`; };
   return head("Categorias", "Usadas para classificar despesas e receitas", `${cats.length ? "" : `<button class="btn" data-act="default-cats">Criar categorias padrão</button>`}<button class="btn primary" data-act="new-cat">+ Categoria</button>`) +
-    `<div class="grid2"><section class="panel"><h2>Despesas</h2>${list("despesa")}</section><section class="panel"><h2>Receitas</h2>${list("receita")}</section></div>`;
+    `<div class="grid2"><section class="panel"><h2>Despesas</h2>${list("despesa")}</section><section class="panel"><h2>Receitas</h2>${list("receita")}</section></div>` + rulesPanel();
 }
 
 function vAjustes(){
@@ -1772,7 +1812,7 @@ function vMais(){
     <div><a class="linkbtn" href="#planejamento">Planejamento</a><span class="muted small">Limite de gasto por categoria</span></div>
     <div><a class="linkbtn" href="#balanco">Balanço mensal</a><span class="muted small">Receitas e despesas por categoria</span></div>
     <div><a class="linkbtn" href="#relatorios">Relatórios</a><span class="muted small">Fluxo de caixa e categorias</span></div>
-    <div><a class="linkbtn" href="#importar">Importar do Excel</a><span class="muted small">Transações e compras no cartão</span></div>
+    <div><a class="linkbtn" href="#importar">Importar extratos</a><span class="muted small">OFX, CSV e Excel do banco</span></div>
     <div><a class="linkbtn" href="#categorias">Categorias</a><span class="muted small">${L("categories").length}</span></div>
     <div><a class="linkbtn" href="#ajustes">Ajustes, backup e dados</a></div>
   </div></section>`;
@@ -2287,9 +2327,512 @@ function impFile(kind, input){
   };
   r.readAsArrayBuffer(file);
 }
+/* ---------- importação de extratos e faturas (OFX, CSV, Excel) ---------- */
+// Genérico: OFX (padrão de todos os bancos), CSV/Excel com detecção de colunas por nome ou por conteúdo.
+const BANKS = {1: "Banco do Brasil", 33: "Santander", 77: "Inter", 104: "Caixa", 208: "BTG Pactual", 212: "Original", 237: "Bradesco", 260: "Nubank", 290: "PagBank", 323: "Mercado Pago", 336: "C6 Bank", 341: "Itaú", 380: "PicPay", 422: "Safra", 655: "Neon", 748: "Sicredi", 756: "Sicoob"};
+const BANK_WORDS = [["nubank|nu pagamentos|\\bnu\\b", "Nubank"], ["itau", "Itaú"], ["bradesco", "Bradesco"], ["sicredi", "Sicredi"], ["banco inter|\\binter\\b", "Inter"], ["banco do brasil|ourocard|\\bbb\\b", "Banco do Brasil"], ["santander", "Santander"], ["caixa", "Caixa"], ["\\bc6\\b", "C6 Bank"], ["sicoob", "Sicoob"], ["mercado pago", "Mercado Pago"], ["picpay", "PicPay"], ["btg", "BTG Pactual"]];
+function bkBankFrom(text){ const s = norm(text).replace(/[_\-.]+/g, " "); for (const [re, n] of BANK_WORDS) if (new RegExp(re).test(s)) return n; return ""; }
+function bkDecode(buf){
+  const u = new Uint8Array(buf);
+  let t; try { t = new TextDecoder("utf-8", {fatal: true}).decode(u); } catch { t = new TextDecoder("windows-1252").decode(u); }
+  return t.replace(/^﻿/, "");
+}
+function bkAmount(v){
+  if (typeof v === "number") return Number.isFinite(v) ? Math.round(v * 100) : NaN;
+  let s = String(v ?? "").trim().replace(/−/g, "-"); if (!s) return NaN;
+  let neg = false;
+  if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1).trim(); }
+  const dc = s.match(/\s*([DC])$/i); if (dc && /\d/.test(s)) { if (dc[1].toUpperCase() === "D") neg = !neg; s = s.slice(0, -dc[0].length); }
+  if (/\d\s*-$/.test(s)) { neg = !neg; s = s.replace(/-\s*$/, ""); }
+  s = s.replace(/R\$|\s/g, "");
+  if (s.startsWith("+")) s = s.slice(1);
+  if (s.startsWith("-")) { neg = !neg; s = s.slice(1); }
+  if (!/^\d[\d.,]*$/.test(s)) return NaN;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  const n = Number(s); if (!Number.isFinite(n)) return NaN;
+  const c = Math.round(n * 100); return neg ? -c : c;
+}
+function bkDate(v){
+  if (typeof v === "number") return null; // no Excel, datas chegam como Date (cellDates)
+  const iso = impDate(v); if (iso) return iso;
+  const s = norm(v); let r;
+  const y0 = +todayISO().slice(0,4);
+  if ((r = s.match(/^(\d{4})(\d{2})(\d{2})/))) { const y = +r[1], m = +r[2], d = +r[3]; return m >= 1 && m <= 12 && d >= 1 && d <= lastDay(y, m) ? `${y}-${pad(m)}-${pad(d)}` : null; }
+  if ((r = s.match(/^(\d{1,2})\/(\d{1,2})(?:\s|$)/))) { const d = +r[1], m = +r[2]; return m >= 1 && m <= 12 && d >= 1 && d <= lastDay(y0, m) ? `${y0}-${pad(m)}-${pad(d)}` : null; }
+  if ((r = s.match(/^(\d{1,2})\s*(?:de\s*)?([a-z]{3})[a-z]*\.?(?:\s*(?:de\s*)?(\d{4}|\d{2}))?(?:\s|$)/))) {
+    const i = MES.findIndex(x => norm(x).startsWith(r[2])); if (i < 0) return null;
+    const y = r[3] ? (+r[3] < 100 ? 2000 + +r[3] : +r[3]) : y0, d = +r[1];
+    return d >= 1 && d <= lastDay(y, i + 1) ? `${y}-${pad(i + 1)}-${pad(d)}` : null;
+  }
+  return null;
+}
+const bkEnt = s => String(s || "").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&apos;|&#39;/gi, "'").replace(/\s+/g, " ").trim();
+function bkOFX(text){
+  const tag = (blk, t) => { const m = blk.match(new RegExp(`<${t}>([^<\\r\\n]*)`, "i")); return m ? bkEnt(m[1]) : ""; };
+  const cc = /<CCSTMTRS>|<CREDITCARDMSGSRSV1>/i.test(text);
+  const bank = BANKS[parseInt(tag(text, "BANKID"), 10)] || bkBankFrom(tag(text, "ORG")) || bkBankFrom(tag(text, "FID"));
+  const items = [];
+  text.split(/<STMTTRN>/i).slice(1).forEach((p, i) => {
+    const blk = p.split(/<\/STMTTRN>/i)[0];
+    const name = tag(blk, "NAME"), memo = tag(blk, "MEMO");
+    let desc = memo || name;
+    if (name && memo) desc = norm(memo).includes(norm(name)) ? memo : norm(name).includes(norm(memo)) ? name : `${name} ${memo}`;
+    const date = bkDate(tag(blk, "DTPOSTED").slice(0, 8)), amount = bkAmount(tag(blk, "TRNAMT"));
+    if (date && Number.isFinite(amount) && amount && desc) items.push({date, desc, amount, fitid: tag(blk, "FITID"), extra: "", line: i + 1});
+  });
+  return {source: "OFX", bank, cc, items};
+}
+function bkCSV(text, d){
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; continue; }
+    if (ch === '"' && cur.trim() === "") { q = true; cur = ""; }
+    else if (ch === d) { row.push(cur.trim()); cur = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cur.trim()); rows.push(row); row = []; cur = ""; }
+    else cur += ch;
+  }
+  if (cur.trim() || row.length) { row.push(cur.trim()); rows.push(row); }
+  return rows;
+}
+function bkDelim(text){
+  const lines = text.split(/\r?\n/).filter(l => l.trim()).slice(0, 40);
+  let best = ",", bs = -1;
+  for (const d of [";", ",", "\t", "|"]) {
+    const counts = lines.map(l => bkCSV(l, d)[0]?.length || 0).filter(n => n > 1);
+    if (!counts.length) continue;
+    const freq = new Map(); counts.forEach(n => freq.set(n, (freq.get(n) || 0) + 1));
+    const [mode, n] = [...freq.entries()].sort((a, b) => b[1] - a[1])[0];
+    const score = n * Math.min(mode, 8);
+    if (score > bs) { bs = score; best = d; }
+  }
+  return best;
+}
+const BK_COLS = {
+  date: /^(data|date|dt\b|dia\b)/,
+  amount: /^(valor|amount|value|quantia|montante|vlr|vl\b)/,
+  credit: /^(credito|creditos|entrada|entradas)\b/,
+  debit: /^(debito|debitos|saida|saidas)\b/,
+  type: /^(tipo|natureza|d\/c|c\/d|dc$|cd$|sinal)/,
+  id: /^(identificador|id$|fitid|codigo da transacao|id da transacao)/,
+  desc: /^(descri|historico|lancamento|title|titulo|estabelecimento|detalhe|memo|favorecido|beneficiario|transacao$|identificacao|nome|complemento)/
+};
+function bkHeaderMap(row){
+  const m = {date: -1, desc: [], amount: -1, credit: -1, debit: -1, type: -1, id: -1};
+  row.forEach((c, i) => {
+    const s = norm(c); if (!s || s.length > 40 || /saldo/.test(s)) return;
+    if (m.date < 0 && BK_COLS.date.test(s)) m.date = i;
+    else if (BK_COLS.amount.test(s)) { if (m.amount < 0) m.amount = i; }
+    else if (BK_COLS.credit.test(s)) m.credit = i;
+    else if (BK_COLS.debit.test(s)) m.debit = i;
+    else if (BK_COLS.type.test(s)) m.type = i;
+    else if (BK_COLS.id.test(s)) m.id = i;
+    else if (BK_COLS.desc.test(s)) m.desc.push(i);
+  });
+  return m.date >= 0 && m.desc.length && (m.amount >= 0 || m.credit >= 0 || m.debit >= 0) ? m : null;
+}
+function bkGuess(rows){ // sem cabeçalho: escolhe colunas pelo conteúdo
+  const sample = rows.filter(r => r.length >= 3).slice(0, 60); if (sample.length < 2) return null;
+  const n = Math.max(...sample.map(r => r.length)), st = [];
+  for (let c = 0; c < n; c++) {
+    let d = 0, a = 0, t = 0, len = 0;
+    for (const r of sample) { const v = r[c], s = String(v ?? "").trim(); if (!s && typeof v !== "number") continue; if (bkDate(v)) d++; else if (Number.isFinite(bkAmount(v))) a++; else { t++; len += s.length; } }
+    st.push({c, d, a, t, len});
+  }
+  const need = sample.length * 0.6;
+  const date = st.filter(x => x.d >= need).sort((x, y) => y.d - x.d)[0];
+  const amt = st.filter(x => x.a >= need && (!date || x.c !== date.c))[0];
+  const desc = st.filter(x => x.t >= sample.length * 0.5).sort((x, y) => y.len - x.len)[0];
+  return date && amt && desc ? {date: date.c, desc: [desc.c], amount: amt.c, credit: -1, debit: -1, type: -1, id: -1} : null;
+}
+function bkTableDetect(rows){
+  for (let i = 0; i < Math.min(rows.length, 40); i++) { const m = bkHeaderMap(rows[i] || []); if (m) return {hdr: i, map: m, auto: "cabeçalho"}; }
+  const g = bkGuess(rows); return g ? {hdr: -1, map: g, auto: "conteúdo"} : {hdr: -1, map: null, auto: ""};
+}
+function bkExtract(T){
+  const out = [], m = T.map; if (!m) return out;
+  for (let i = T.hdr + 1; i < T.rows.length; i++) {
+    const r = T.rows[i]; if (!r || !r.some(x => String(x ?? "").trim())) continue;
+    const date = bkDate(r[m.date]); if (!date) continue;
+    let amt;
+    if (m.amount >= 0) amt = bkAmount(r[m.amount]);
+    else { const c = m.credit >= 0 ? bkAmount(r[m.credit]) : NaN, d = m.debit >= 0 ? bkAmount(r[m.debit]) : NaN; amt = (Number.isFinite(c) ? Math.abs(c) : 0) - (Number.isFinite(d) ? Math.abs(d) : 0); }
+    if (!Number.isFinite(amt) || !amt) continue;
+    if (m.type >= 0) { const tp = norm(r[m.type]); if (/^(d|debito|saida)\b/.test(tp) && amt > 0) amt = -amt; else if (/^(c|credito|entrada)\b/.test(tp) && amt < 0) amt = -amt; }
+    const desc = m.desc.map(c => String(r[c] ?? "").trim()).filter(Boolean).join(" · ").replace(/\s+/g, " ");
+    if (!desc || /^(saldo|s a l d o|total)\b|saldo (anterior|do dia|final|disponivel|em conta|bloqueado)/.test(norm(desc))) continue;
+    out.push({date, desc, amount: amt, fitid: m.id >= 0 ? String(r[m.id] ?? "").trim() : "", extra: m.type >= 0 && /parc/i.test(String(r[m.type])) ? String(r[m.type]) : "", line: i + 1});
+  }
+  return out;
+}
+function bkParcel(desc, extra){
+  const s = `${desc} ${extra || ""}`;
+  const r = s.match(/parc(?:ela)?\.?\s*(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})/i) || s.match(/(?:^|\s|\()(\d{1,2})\/(\d{1,2})\)?\s*$/);
+  if (!r) return null;
+  const n = +r[1], N = +r[2]; if (!(N >= 2 && N <= 48 && n >= 1 && n <= N)) return null;
+  const base = desc.replace(/\s*[-–·]?\s*parc(?:ela)?\.?\s*\d{1,2}\s*(?:\/|de)\s*\d{1,2}/i, "").replace(/\s*\(?\d{1,2}\/\d{1,2}\)?\s*$/, "").trim() || desc;
+  return {n, N, base};
+}
+const BK_STOP = new Set("pix enviado enviada recebido recebida transferencia transf ted doc tev pagamento pagto pag pgto compra compras cartao debito credito no na de do da das dos em o e para com boleto cobranca aut automatico automatica via app internet banking ib mobile int sispag deb cred cp elo visa master mastercard ltda me sa eireli br bra brasil sao paulo rio janeiro bh parcela parc".split(" "));
+const bkWords = desc => norm(desc).replace(/[^a-z ]+/g, " ").split(" ").filter(w => w.length >= 2 && !BK_STOP.has(w));
+function bkKey(desc){ const p = bkParcel(desc); return bkWords(p ? p.base : desc).slice(0, 2).join(" "); }
+const bkHas = (desc, key) => !!key && ` ${norm(desc).replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ")} `.includes(` ${key} `);
+function bkSim(a, b){
+  const ka = bkKey(a), kb = bkKey(b); if (ka && ka === kb) return true;
+  const wb = new Set(bkWords(b).filter(w => w.length >= 4)); return bkWords(a).some(w => w.length >= 4 && wb.has(w));
+}
+const ruleId = key => "r-" + key.replace(/[^a-z0-9]+/g, "-").slice(0, 60);
+function bkCatIndex(){
+  const rules = L("rules").filter(r => r.key && get("categories", r.categoryId)).sort((a, b) => b.key.length - a.key.length);
+  const hist = new Map();
+  for (const t of L("transactions")) {
+    if (!t.categoryId || !["despesa", "receita", "cartao_despesa", "cartao_estorno"].includes(t.kind)) continue;
+    const k = bkKey(t.description); if (!k) continue;
+    const type = t.kind === "receita" ? "receita" : "despesa", hk = `${type}|${k}`;
+    if (!hist.has(hk)) hist.set(hk, new Map());
+    const m = hist.get(hk); m.set(t.categoryId, (m.get(t.categoryId) || 0) + 1);
+  }
+  return {rules, hist};
+}
+function bkCategorize(desc, type, IX){
+  const r = IX.rules.find(x => x.type === type && bkHas(desc, x.key));
+  if (r) return {catId: r.categoryId, catSrc: "regra"};
+  const m = IX.hist.get(`${type}|${bkKey(desc)}`);
+  if (m) { const best = [...m.entries()].filter(([id]) => get("categories", id)).sort((a, b) => b[1] - a[1])[0]; if (best) return {catId: best[0], catSrc: "histórico"}; }
+  return {catId: "", catSrc: ""};
+}
+const BK_PAYINV = /fatura|pag(?:to|amento)?\.?\s*(?:de\s*)?cart|cartao de credito|cart\.?\s*cred|nubank|nu pagamentos|ourocard|credicard/;
+const BK_CARDPAY = /pagamento (recebido|efetuado|de fatura|fatura)|pagto|pgto|pag fatura|credito de pagamento|pagamento$|^pagamento/;
+const BK_SELF = /aplica|resgate|poupanca|transf.*(titular|propria|entre contas|mesma)|mesma titularidade/;
+const daysAbs = (a, b) => Math.abs(daysBetween(a, b));
+function bkOpenInvoices(){
+  const out = [];
+  for (const card of L("cards")) for (const k of cardKeys(card)) { const s = invoiceSummary(card, k), open = s.remaining - s.scheduled; if (open > 0) out.push({card, key: k, open, due: s.due}); }
+  return out;
+}
+// Analisa as linhas lidas contra o destino escolhido: categoria, conciliação, faturas, parcelas, duplicados.
+function bkAnalyze(){
+  const B = S.bk, [dk, did] = B.dest.split(":"), isCard = dk === "c", IX = bkCatIndex(), txs = L("transactions");
+  const card = isCard ? get("cards", did) : null;
+  const rows = B.items.map((it, i) => ({...it, i, amount0: it.amount * B.sign}));
+  const used = new Set(), usedPend = new Set();
+  if (isCard) {
+    const mine = txs.filter(t => t.cardId === did && (t.kind === "cartao_despesa" || t.kind === "cartao_estorno"));
+    for (const r of rows) {
+      const buy = r.amount0 < 0; r.amount = Math.abs(r.amount0); r.dir = buy ? "out" : "in";
+      r.parcel = buy ? bkParcel(r.desc, r.extra) : null;
+      Object.assign(r, bkCategorize(r.parcel ? r.parcel.base : r.desc, "despesa", IX));
+      r.action = buy ? "new" : BK_CARDPAY.test(norm(r.desc)) ? "skip" : "new"; r.note = !buy && r.action === "skip" ? "pagamento da fatura: registre pela conta" : "";
+      r.dup = "";
+      let d = r.fitid ? mine.find(t => t.fitid === r.fitid && !used.has(t.id)) : null;
+      if (d) r.dup = "certo";
+      else {
+        d = mine.find(t => !used.has(t.id) && t.amount === r.amount && (t.kind === "cartao_despesa") === buy && (t.invoice === B.invoice || daysAbs(t.date, r.date) <= 1) && (r.parcel ? (p => p && p.n === r.parcel.n && p.N === r.parcel.N)(bkParcel(t.description)) || bkSim(t.description, r.parcel.base) : bkSim(t.description, r.desc) || norm(t.description) === norm(r.desc)));
+        if (d) r.dup = "provável";
+      }
+      if (d) { used.add(d.id); r.dupOf = d.id; r.action = "skip"; }
+      if (r.parcel && r.parcel.n < r.parcel.N) {
+        r.futures = [];
+        for (let k = r.parcel.n + 1; k <= r.parcel.N; k++) {
+          const inv = addMonthsKey(B.invoice, k - r.parcel.n);
+          const exists = mine.some(t => t.amount === r.amount && t.invoice === inv && (p => p && p.n === k && p.N === r.parcel.N)(bkParcel(t.description)) && bkSim(t.description, r.parcel.base));
+          if (!exists) r.futures.push({k, inv});
+        }
+      }
+      r.on = r.action !== "skip";
+    }
+  } else {
+    const pend = txs.filter(t => t.status === "pendente" && ["despesa", "receita", "pagamento_fatura"].includes(t.kind));
+    const eff = txs.filter(t => t.status === "efetivada" && txEffect(t, did, false) !== 0);
+    const invs = bkOpenInvoices();
+    const LINKS = L("rules").filter(x => x.link);
+    const linked = (t, r) => { const k = bkKey(t.description); return !!k && LINKS.some(x => x.link === k && bkHas(r.desc, x.key)); };
+    for (const r of rows) {
+      r.amount = Math.abs(r.amount0); r.dir = r.amount0 < 0 ? "out" : "in"; r.parcel = null;
+      Object.assign(r, bkCategorize(r.desc, r.dir === "in" ? "receita" : "despesa", IX));
+      r.action = "new"; r.note = ""; r.dup = "";
+      const sgn = r.dir === "in" ? 1 : -1;
+      let d = r.fitid ? eff.find(t => t.fitid === r.fitid && !used.has(t.id)) : null;
+      if (d) r.dup = "certo";
+      else {
+        d = eff.find(t => !used.has(t.id) && Math.sign(txEffect(t, did, false)) === sgn && t.amount === r.amount && daysAbs(t.date, r.date) <= 2 && (t.kind === "transferencia" || t.kind === "pagamento_fatura" || bkSim(t.description, r.desc) || norm(t.description) === norm(r.desc) || linked(t, r) || (!!t.categoryId && t.categoryId === r.catId)));
+        if (d) r.dup = "provável";
+      }
+      if (d) { used.add(d.id); r.dupOf = d.id; r.action = "skip"; r.note = d.kind === "transferencia" ? "já lançado como transferência" : d.kind === "pagamento_fatura" ? "já lançado como pagamento de fatura" : ""; }
+      // pendentes candidatos (mesmo sentido), do melhor para o pior
+      r.cands = pend.filter(t => (t.kind === "receita" ? "in" : "out") === r.dir && daysAbs(t.date, r.date) <= 20).map(t => {
+        // previstos costumam ser lançados pela média: aceita diferença de valor quando a descrição, a categoria ou um vínculo aprendido confirmam
+        const ad = Math.abs(t.amount - r.amount), dd = daysAbs(t.date, r.date), lk = linked(t, r), sim = lk || bkSim(t.description, r.desc) || (!!t.categoryId && t.categoryId === r.catId);
+        const rel = t.amount ? ad / t.amount : 1;
+        let ok = false, chk = false;
+        if (ad === 0 && dd <= 6) ok = true;
+        else if (sim && dd <= 10 && (rel <= (lk ? 0.6 : 0.5) || ad <= 1000)) ok = true;
+        else if (rel <= 0.1 && dd <= 3) { ok = true; chk = true; }
+        return {t, ok, chk, score: dd + (ad / 50) * (sim ? 0.2 : 1) - (lk ? 6 : sim ? 3 : 0) + (t.accountId === did ? 0 : 2)};
+      }).sort((a, b) => a.score - b.score).slice(0, 4);
+      r.invCands = r.dir === "out" ? invs.filter(v => daysAbs(v.due, r.date) <= 40).map(v => ({...v, score: Math.abs(v.open - r.amount) / 100 + daysAbs(v.due, r.date) / 5 - (v.card.payAccountId === did ? 2 : 0)})).sort((a, b) => a.score - b.score).slice(0, 4) : [];
+    }
+    // conciliação: cada pendente baixa no máximo uma linha, os melhores pares primeiro
+    const pairs = [];
+    rows.forEach(r => { if (!r.dup) r.cands.forEach(c => { if (c.ok) pairs.push({r, c}); }); });
+    pairs.sort((a, b) => a.c.score - b.c.score);
+    for (const {r, c} of pairs) { if (r.action !== "new" || usedPend.has(c.t.id)) continue; usedPend.add(c.t.id); r.action = `settle:${c.t.id}`; r.chk = c.chk ? r.action : ""; }
+    for (const r of rows) {
+      if (r.action !== "new" || r.dir !== "out" || !r.invCands.length) continue;
+      const v = r.invCands[0], payDesc = BK_PAYINV.test(norm(r.desc));
+      if ((Math.abs(v.open - r.amount) <= 100 && daysAbs(v.due, r.date) <= 15) || payDesc) { r.action = `inv:${v.card.id}:${v.key}`; if (Math.abs(v.open - r.amount) > 100) r.note = "confira a fatura"; }
+    }
+    const others = L("accounts").filter(a => a.id !== did);
+    for (const r of rows) if (r.action === "new" && others.length && BK_SELF.test(norm(r.desc))) { const o = others.find(a => /poupan|invest/i.test(a.type || a.name)) || others[0]; r.action = `tr:${o.id}`; r.note = "parece transferência entre suas contas"; }
+    rows.forEach(r => { r.on = r.action !== "skip"; });
+  }
+  B.rows = rows;
+}
+function bkDefaultDest(bank, cc){
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem("livro-caixa-bkdest") || "{}"); } catch {}
+  const ok = v => { if (!v) return false; const [k, id] = v.split(":"); return k === "c" ? !!get("cards", id) : !!get("accounts", id); };
+  const key = `${bank || "?"}|${cc ? "c" : "a"}`;
+  if (ok(saved[key])) return saved[key];
+  const b = norm(bank);
+  if (cc) { const c = L("cards").find(x => b && norm(x.name).includes(b)) || L("cards")[0]; if (c) return `c:${c.id}`; }
+  const a = L("accounts").find(x => b && (norm(x.name).includes(b) || norm(x.bank).includes(b))) || L("accounts")[0];
+  return a ? `a:${a.id}` : (L("cards")[0] ? `c:${L("cards")[0].id}` : "");
+}
+function bkSetDest(dest){
+  const B = S.bk; B.dest = dest;
+  const [k, id] = dest.split(":");
+  if (k === "c") {
+    const card = get("cards", id), its = B.items.filter(x => !bkParcel(x.desc, x.extra));
+    const pos = B.items.filter(x => x.amount > 0).length;
+    if (B.source !== "OFX" && !B.signSet) B.sign = pos > B.items.length / 2 ? -1 : 1;
+    const maxD = (its.length ? its : B.items).reduce((m, x) => (x.date > m ? x.date : m), "0000");
+    B.invoice = card ? invoiceFor(card, maxD > "0000" ? maxD : todayISO()) : "";
+  } else if (!B.signSet) B.sign = 1;
+  bkAnalyze();
+}
+function bkFile(input){
+  const file = input.files && input.files[0]; if (!file) return;
+  input.value = "";
+  if (!L("accounts").length && !L("cards").length) return toast("Cadastre uma conta ou um cartão antes de importar.");
+  const name = file.name || "arquivo", ext = (name.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || "";
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      let B = {fileName: name, filter: "todos", sign: 1, signSet: false, futures: true, showCols: false};
+      if (ext === "xls" || ext === "xlsx") {
+        if (!window.XLSX) return toast("O leitor de Excel não carregou. Verifique a conexão e recarregue a página.");
+        const wb = window.XLSX.read(new Uint8Array(r.result), {type: "array", cellDates: true});
+        let best = null;
+        for (const sn of wb.SheetNames) {
+          const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[sn], {header: 1, raw: true, defval: ""}), cand = {rows, ...bkTableDetect(rows)};
+          if (cand.auto === "cabeçalho") { best = cand; break; }
+          if (!best || (!best.map && cand.map)) best = cand;
+        }
+        Object.assign(B, {source: "Excel", table: best, bank: bkBankFrom(name), cc: false});
+        B.items = bkExtract(best);
+      } else {
+        const text = bkDecode(r.result);
+        if (/<OFX>|OFXHEADER/i.test(text.slice(0, 4000)) || ext === "ofx" || ext === "qfx") {
+          const o = bkOFX(text);
+          Object.assign(B, {source: "OFX", bank: o.bank || bkBankFrom(name), cc: o.cc, items: o.items});
+        } else {
+          const rows = bkCSV(text, bkDelim(text)), det = bkTableDetect(rows);
+          Object.assign(B, {source: "CSV", table: {rows, ...det}, bank: bkBankFrom(name) || bkBankFrom(text.slice(0, 600)), cc: false});
+          B.items = bkExtract(B.table);
+        }
+      }
+      if (B.table && B.items.length) { const n = norm(B.table.map ? B.table.map.desc.map(c => (B.table.rows[B.table.hdr] || [])[c]).join(" ") : ""); B.cc = /^title|estabelecimento/.test(n) || /fatura|cartao/.test(norm(name)); }
+      if (!B.items.length && !(B.table && B.table.rows.length)) return toast("Não encontrei lançamentos neste arquivo. Confira se é um extrato em OFX, CSV ou Excel.");
+      S.bk = B;
+      if (!B.items.length) B.showCols = true;
+      bkSetDest(bkDefaultDest(B.bank, B.cc));
+      if (S.route !== "importar") location.hash = "importar"; else render();
+      window.scrollTo(0, 0);
+    } catch (e) { toast("Não consegui ler este arquivo. Tente exportar de novo em OFX ou CSV."); }
+  };
+  r.readAsArrayBuffer(file);
+}
+const bkVisible = (r, f) => f === "todos" || (f === "novos" && r.on && (r.action === "new")) || (f === "conc" && r.on && r.action !== "new" && r.action !== "skip") || (f === "dup" && !!r.dup) || (f === "ign" && !r.on);
+function bkActOpts(r, B){
+  const o = (v, l) => `<option value="${esc(v)}" ${r.action === v ? "selected" : ""}>${esc(l)}</option>`;
+  if (B.dest.startsWith("c:")) return o("new", r.dir === "out" ? (r.parcel ? `Compra, parcela ${r.parcel.n}/${r.parcel.N}` : "Compra no cartão") : "Estorno no cartão") + o("skip", "Não importar");
+  let h = o("new", r.dir === "out" ? "Nova despesa" : "Nova receita");
+  if (r.cands.length) h += `<optgroup label="Substituir um previsto (pendente) pelo valor real">${r.cands.map(c => o(`settle:${c.t.id}`, `${c.t.description} · ${money(c.t.amount)} · ${fdateShort(c.t.date)}`)).join("")}</optgroup>`;
+  if (r.invCands.length) h += `<optgroup label="Pagar fatura">${r.invCands.map(v => o(`inv:${v.card.id}:${v.key}`, `${v.card.name} · ${fmonth(v.key)} · ${money(v.open)}`)).join("")}</optgroup>`;
+  const others = L("accounts").filter(a => a.id !== B.dest.slice(2));
+  if (others.length) h += `<optgroup label="Transferência ${r.dir === "out" ? "para" : "de"}">${others.map(a => o(`tr:${a.id}`, a.name)).join("")}</optgroup>`;
+  return h + o("skip", "Não importar");
+}
+function bkSettleChip(r){
+  const t = r.action.startsWith("settle:") ? get("transactions", r.action.slice(7)) : null; if (!t) return "";
+  const d = r.amount - t.amount;
+  return (d ? `<span class="pill pos">substitui o previsto</span><span class="bk-src">previsto ${money(t.amount)} → real ${money(r.amount)} (${d > 0 ? "+" : "−"}${money(Math.abs(d))})</span>` : `<span class="pill pos">baixa pendente</span>`)
+    + (r.chk === r.action ? `<span class="bk-src">descrição diferente do previsto: confira</span>` : "");
+}
+// mesma série de previstos: mesmo grupo de repetição ou mesma descrição e categoria
+function bkSeries(t){
+  const k = bkKey(t.description);
+  return L("transactions").filter(x => x.id !== t.id && x.kind === t.kind && ((t.groupId && x.groupId === t.groupId) || (k && bkKey(x.description) === k && (x.categoryId || "") === (t.categoryId || ""))));
+}
+// reprovisionamento: previstos futuros da série passam a valer a média dos últimos 3 valores reais
+function bkAvgPlan(B){
+  const st = B.rows.filter(r => r.on && r.action.startsWith("settle:")).map(r => ({r, t: get("transactions", r.action.slice(7))})).filter(x => x.t && (x.t.kind === "despesa" || x.t.kind === "receita"));
+  const batch = new Map(st.map(x => [x.t.id, x.r])), out = new Map();
+  st.sort((a, b) => b.r.date.localeCompare(a.r.date));
+  for (const {r, t} of st) {
+    const ser = bkSeries(t);
+    const fut = ser.filter(x => x.status === "pendente" && !batch.has(x.id) && !out.has(x.id) && x.date > r.date);
+    if (!fut.length) continue;
+    const real = [{date: r.date, amount: r.amount}, ...ser.filter(x => batch.has(x.id)).map(x => batch.get(x.id)), ...ser.filter(x => x.status === "efetivada")]
+      .filter(x => x.date <= r.date).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
+    const avg = Math.round(sum(real, x => x.amount) / real.length);
+    for (const x of fut) if (x.amount !== avg) out.set(x.id, {t: x, avg, n: real.length, src: t});
+  }
+  return [...out.values()];
+}
+function bkRow(r, B){
+  const isNew = r.action === "new", type = !B.dest.startsWith("c:") && r.dir === "in" ? "receita" : "despesa";
+  const cats = L("categories").filter(c => c.type === type).sort((a, b) => a.name.localeCompare(b.name));
+  const chips = [
+    r.dup ? `<span class="pill ${r.dup === "certo" ? "neg" : "warn"}">${r.dup === "certo" ? "já importado" : "possível duplicado"}</span>` : "",
+    bkSettleChip(r),
+    r.action.startsWith("inv:") ? `<span class="pill acc">pagamento de fatura</span>` : "",
+    r.action.startsWith("tr:") ? `<span class="pill acc">transferência</span>` : "",
+    r.parcel ? `<span class="pill">parcela ${r.parcel.n}/${r.parcel.N}${r.futures && r.futures.length && B.futures ? ` · +${r.futures.length} futuras` : ""}</span>` : "",
+    isNew && r.catSrc && !r.catManual ? `<span class="bk-src">categoria pela ${r.catSrc === "regra" ? "regra" : "importação anterior"}</span>` : "",
+    r.note ? `<span class="bk-src">${esc(r.note)}</span>` : ""
+  ].join("");
+  return `<div class="bk-row${r.on ? "" : " off"}">
+    <input type="checkbox" id="bk-on-${r.i}" data-bk-on="${r.i}" ${r.on ? "checked" : ""} aria-label="Importar ${esc(r.desc)}">
+    <span class="bk-d">${fdateShort(r.date)}</span>
+    <span class="bk-desc" title="${esc(r.desc)}">${esc(r.desc)}</span>
+    <span class="bk-v ${r.dir === "in" ? "pos" : "neg"}">${r.dir === "in" ? "+" : "−"}${money(r.amount)}</span>
+    <div class="bk-sub">
+      <select id="bk-act-${r.i}" data-bk-act="${r.i}" aria-label="O que fazer com ${esc(r.desc)}">${bkActOpts(r, B)}</select>
+      ${isNew ? `<select id="bk-cat-${r.i}" data-bk-cat="${r.i}" class="${r.catId ? "" : "empty"}" aria-label="Categoria de ${esc(r.desc)}">${opts(cats, r.catId, "Sem categoria")}</select>` : ""}
+      ${chips}
+    </div>
+  </div>`;
+}
+function bkColsUI(B){
+  const T = B.table; if (!T) return "";
+  const hdr = T.hdr >= 0 ? T.rows[T.hdr] || [] : [];
+  const n = Math.max(0, ...T.rows.slice(0, 60).map(r => (r || []).length));
+  const names = Array.from({length: n}, (_, i) => String(hdr[i] || "").trim() || `Coluna ${String.fromCharCode(65 + (i % 26))}`);
+  const m = T.map || {date: -1, desc: [], amount: -1, credit: -1, debit: -1, type: -1, id: -1};
+  const sel = (k, label, cur) => field(label, `<select data-bk-map="${k}" id="bk-map-${k}"><option value="-1">—</option>${names.map((x, i) => `<option value="${i}" ${cur === i ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>`);
+  return `<div class="bk-cols">
+    <p class="small muted">${T.auto ? `Colunas reconhecidas pelo ${T.auto}. ` : "Não reconheci as colunas automaticamente. "}Confira e ajuste se precisar. Use Valor quando há uma coluna só (negativo = saída), ou Crédito e Débito quando são separadas.</p>
+    <div class="bk-cols-g">${sel("date", "Data", m.date)}${sel("desc", "Descrição", m.desc[0] ?? -1)}${sel("desc2", "Descrição (complemento)", m.desc[1] ?? -1)}${sel("amount", "Valor", m.amount)}${sel("credit", "Crédito", m.credit)}${sel("debit", "Débito", m.debit)}${field("Linha do cabeçalho", `<input type="number" id="bk-hdr" min="0" max="${T.rows.length}" value="${T.hdr + 1}">`, "0 = sem cabeçalho")}</div>
+  </div>`;
+}
+function vBkReview(){
+  const B = S.bk, isCard = B.dest.startsWith("c:"), card = isCard ? get("cards", B.dest.slice(2)) : null;
+  const rows = B.rows || [], f = B.filter;
+  const cnt = k => rows.filter(r => bkVisible(r, k)).length;
+  const go = rows.filter(r => r.on && r.action !== "skip");
+  const futN = isCard && B.futures ? sum(go, r => (r.futures || []).length) : 0;
+  const avgP = isCard ? [] : bkAvgPlan(B), avgM = new Map();
+  for (const a of avgP) avgM.set(a.src.id, a);
+  const avgS = [...avgM.values()].map(a => `${a.src.description.replace(/\s*\(\d+\/\d+\)\s*$/, "")} → ${money(a.avg)}, média de ${a.n}`).join("; ");
+  const inn = sum(go.filter(r => r.dir === "in"), r => r.amount), out = sum(go.filter(r => r.dir === "out"), r => r.amount);
+  const dates = rows.map(r => r.date).sort();
+  const destSel = `<select id="bk-dest" aria-label="Lançar em"><optgroup label="Contas">${L("accounts").map(a => `<option value="a:${esc(a.id)}" ${B.dest === `a:${a.id}` ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</optgroup>${L("cards").length ? `<optgroup label="Cartões (fatura)">${L("cards").map(c => `<option value="c:${esc(c.id)}" ${B.dest === `c:${c.id}` ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</optgroup>` : ""}</select>`;
+  const invSel = card ? (() => { const auto = B.invoice; const keys = Array.from({length: 10}, (_, i) => addMonthsKey(auto, i - 6)); return `<select id="bk-inv" aria-label="Fatura">${keys.map(k => `<option value="${k}" ${k === B.invoice ? "selected" : ""}>Fatura ${fmonth(k)} · vence ${fdateShort(invoiceDates(card, k).due)}</option>`).join("")}</select>`; })() : "";
+  const tabs = [["todos", "Todos"], ["novos", "Novos"], ["conc", isCard ? "Outros" : "Conciliados"], ["dup", "Duplicados"], ["ign", "Não importar"]].filter(([k]) => k === "todos" || cnt(k));
+  const list = rows.filter(r => bkVisible(r, f));
+  return head("Revisar importação", `${esc(B.fileName)} · ${B.source}${B.bank ? ` · ${esc(B.bank)}` : ""}${dates.length ? ` · ${fdateShort(dates[0])} a ${fdateShort(dates[dates.length - 1])}` : ""}`, `<button class="btn" data-act="bk-cancel">Cancelar</button>`) + `
+  <section class="panel bk">
+    <div class="bk-top">
+      ${field("Lançar em", destSel)}${invSel ? field("Fatura do cartão", invSel, "Todas as linhas entram nesta fatura.") : ""}
+      <div class="bk-tools">${B.table ? `<button class="btn sm" data-act="bk-cols">${B.showCols ? "Fechar colunas" : "Ajustar colunas"}</button>` : ""}<button class="btn sm" data-act="bk-flip" title="Use se as entradas aparecem como saídas">Inverter sinais</button></div>
+    </div>
+    ${B.showCols ? bkColsUI(B) : ""}
+    ${rows.length ? `<div class="seg bk-tabs" role="radiogroup" aria-label="Filtrar">${tabs.map(([k, l]) => `<label><input type="radio" name="bk-filter" value="${k}" ${f === k ? "checked" : ""}><span>${l} <b>${k === "todos" ? rows.length : cnt(k)}</b></span></label>`).join("")}</div>
+    <div class="bk-list">${list.length ? list.map(r => bkRow(r, B)).join("") : `<p class="empty">Nada neste filtro.</p>`}</div>` : `<p class="empty">Nenhum lançamento reconhecido. Ajuste as colunas acima.</p>`}
+  </section>
+  <section class="panel bk-foot">
+    <div class="bk-sum"><span><b>${go.length}</b> para importar</span>${inn ? `<span>Entradas <b class="pos">${money(inn)}</b></span>` : ""}${out ? `<span>Saídas <b class="neg">${money(out)}</b></span>` : ""}${rows.length - go.length ? `<span class="muted">${rows.length - go.length} fora</span>` : ""}</div>
+    ${isCard && rows.some(r => r.futures && r.futures.length) ? `<label class="toggle"><input type="checkbox" id="bk-fut" ${B.futures ? "checked" : ""}> Criar as parcelas futuras das compras parceladas (${sum(go, r => (r.futures || []).length)})</label>` : ""}
+    ${!isCard && avgP.length ? `<label class="toggle"><input type="checkbox" id="bk-avg" ${B.avg !== false ? "checked" : ""}> Reprovisionar pela média: atualizar ${avgP.length} ${avgP.length === 1 ? "previsto futuro" : "previstos futuros"} (${esc(avgS)})</label>` : ""}
+    <p class="small muted bk-tip">Categorias que você escolher aqui viram regras: na próxima importação, descrições parecidas já vêm classificadas.</p>
+    <div class="hact"><button class="btn" data-act="bk-cancel">Cancelar</button><button class="btn primary" data-act="bk-commit" ${go.length ? "" : "disabled"}>Importar ${go.length} ${go.length === 1 ? "lançamento" : "lançamentos"}${futN ? ` + ${futN} parcelas` : ""}</button></div>
+  </section>`;
+}
+function bkCommit(){
+  const B = S.bk; if (!B || !B.rows) return;
+  const [dk, did] = B.dest.split(":"), isCard = dk === "c", card = isCard ? get("cards", did) : null;
+  const importId = "imp" + Date.now().toString(36), now = Date.now(), list = [], ruleMap = new Map(L("rules").map(r => [r.id, r]));
+  let nNew = 0, nSettle = 0, nRepl = 0, nInv = 0, nTr = 0, nFut = 0, nAvg = 0, k = 0;
+  const avgPlan = !isCard && B.avg !== false ? bkAvgPlan(B) : [];
+  const base = r => ({id: newId() + "b" + (k++), description: r.desc, amount: r.amount, date: r.date, notes: "", categoryId: "", groupId: "", importId, importFile: B.fileName, createdAt: now + k, fitid: r.fitid || ""});
+  const learn = (r, type) => {
+    if (!r.catId || !(r.catManual || r.catSrc !== "regra")) return;
+    const key = bkKey(r.parcel ? r.parcel.base : r.desc); if (key.length < 3) return;
+    const id = ruleId(key), old = ruleMap.get(id);
+    if (old && old.categoryId === r.catId && old.type === type) return;
+    const obj = {...(old || {}), id, key, type, categoryId: r.catId, n: (old?.n || 0) + 1, updatedAt: now};
+    ruleMap.set(id, obj); list.push({col: "rules", obj});
+  };
+  for (const r of B.rows) {
+    if (!r.on || r.action === "skip") continue;
+    if (isCard) {
+      const buy = r.dir === "out", g = r.parcel ? newId() : "";
+      const t = {...base(r), kind: buy ? "cartao_despesa" : "cartao_estorno", cardId: did, invoice: B.invoice, status: "efetivada", categoryId: r.catId || "", groupId: g};
+      if (r.parcel) t.description = `${r.parcel.base} (${r.parcel.n}/${r.parcel.N})`;
+      list.push({col: "transactions", obj: t}); nNew++; learn(r, "despesa");
+      if (r.parcel && B.futures) for (const fu of r.futures || []) { list.push({col: "transactions", obj: {...t, id: newId() + "f" + (k++), fitid: "", description: `${r.parcel.base} (${fu.k}/${r.parcel.N})`, invoice: fu.inv, date: addMonthsDate(r.date, fu.k - r.parcel.n), createdAt: now + (k++)}}); nFut++; }
+      continue;
+    }
+    const [a, x, y] = r.action.split(":");
+    if (a === "settle") {
+      const t = get("transactions", x); if (!t) continue;
+      list.push({col: "transactions", obj: {...t, status: "efetivada", amount: r.amount, date: r.date, dueDate: t.dueDate || t.date, accountId: t.kind === "transferencia" ? t.accountId : did, fitid: r.fitid || "", reconImport: importId, reconPrev: {status: t.status, amount: t.amount, date: t.date, accountId: t.accountId || ""}, updatedAt: now}}); nSettle++; if (t.amount !== r.amount) nRepl++;
+      // vínculo aprendido: esta descrição do banco paga este previsto nas próximas importações
+      const tk = bkKey(t.description), rk = bkKey(r.desc);
+      if (rk.length >= 3 && tk && tk !== rk) {
+        const id = ruleId(rk), old = ruleMap.get(id);
+        if (!old || old.link !== tk) {
+          const obj = {key: rk, type: t.kind === "receita" ? "receita" : "despesa", categoryId: "", ...(old || {}), id, link: tk, linkName: t.description.replace(/\s*\(\d+\/\d+\)\s*$/, ""), n: (old?.n || 0) + 1, updatedAt: now};
+          if (!obj.categoryId && t.categoryId) obj.categoryId = t.categoryId;
+          ruleMap.set(id, obj); list.push({col: "rules", obj});
+        }
+      }
+    } else if (a === "inv") {
+      const c = get("cards", x); if (!c) continue;
+      list.push({col: "transactions", obj: {...base(r), kind: "pagamento_fatura", description: `Fatura ${c.name} ${fmonth(y)}`, accountId: did, cardId: c.id, invoice: y, status: "efetivada"}}); nInv++;
+    } else if (a === "tr") {
+      if (!get("accounts", x)) continue;
+      list.push({col: "transactions", obj: {...base(r), kind: "transferencia", accountId: r.dir === "out" ? did : x, toAccountId: r.dir === "out" ? x : did, status: "efetivada"}}); nTr++;
+    } else {
+      const type = r.dir === "in" ? "receita" : "despesa";
+      list.push({col: "transactions", obj: {...base(r), kind: type, accountId: did, status: "efetivada", categoryId: r.catId || ""}}); nNew++; learn(r, type);
+    }
+  }
+  if (!list.some(x => x.col === "transactions")) return toast("Nada marcado para importar.");
+  for (const a of avgPlan) { list.push({col: "transactions", obj: {...a.t, amount: a.avg, reconImport: importId, reconPrev: {status: a.t.status, amount: a.t.amount, date: a.t.date, accountId: a.t.accountId || ""}, updatedAt: now}}); nAvg++; }
+  try { const s = JSON.parse(localStorage.getItem("livro-caixa-bkdest") || "{}"); s[`${B.bank || "?"}|${B.cc ? "c" : "a"}`] = B.dest; localStorage.setItem("livro-caixa-bkdest", JSON.stringify(s)); } catch {}
+  S.bk = null;
+  Store.putMany(list);
+  const parts = [nNew && `${nNew} ${nNew === 1 ? "lançamento" : "lançamentos"}`, nSettle && `${nSettle} ${nSettle === 1 ? "pendente baixado" : "pendentes baixados"}${nRepl ? ` (${nRepl} com o valor real no lugar do previsto)` : ""}`, nInv && `${nInv} ${nInv === 1 ? "pagamento de fatura" : "pagamentos de fatura"}`, nTr && `${nTr} ${nTr === 1 ? "transferência" : "transferências"}`, nFut && `${nFut} parcelas futuras`, nAvg && `${nAvg} ${nAvg === 1 ? "previsto futuro atualizado" : "previstos futuros atualizados"} pela média`].filter(Boolean);
+  toast(`Importado: ${parts.join(", ")}.`);
+}
+function bkRemap(B){ B.items = bkExtract(B.table); bkSetDest(B.dest); }
+function bkRefresh(focusId){ render(); if (focusId) { const el = document.getElementById(focusId); if (el) el.focus(); } }
+function rulesPanel(){
+  const rules = L("rules").sort((a, b) => a.key.localeCompare(b.key));
+  return `<section class="panel"><div class="panel-h"><div><h2>Regras de categoria</h2><p class="small muted">Criadas quando você escolhe a categoria na importação de extratos. Descrições que contêm o texto da regra recebem a categoria automaticamente. Quando você troca um previsto pelo valor do extrato, o app também aprende que aquela descrição do banco paga aquele previsto.</p></div></div>
+    ${rules.length ? `<div class="list-simple">${rules.map(r => { const c = get("categories", r.categoryId); return `<div><span><span class="num">“${esc(r.key)}”</span>${c || !r.link ? " → " : ""}${c ? `<span class="chip" style="color:var(--ink)"><i class="dot" style="background:${esc(c.color)}"></i>${esc(c.name)}</span>` : r.link ? "" : `<span class="muted">categoria excluída</span>`}${r.link ? ` <span class="small muted">· substitui o previsto “${esc(r.linkName || r.link)}”</span>` : ""}</span><button class="btn sm ghost" data-act="rule-del" data-id="${esc(r.id)}" aria-label="Excluir regra ${esc(r.key)}">Excluir</button></div>`; }).join("")}</div>` : `<p class="empty">Nenhuma regra ainda. Elas aparecem depois da primeira importação de extrato.</p>`}
+  </section>`;
+}
 function impBatches(){
   const m = new Map();
-  for (const t of L("transactions")) if (t.importId) { const b = m.get(t.importId) || {id: t.importId, n: 0, card: false}; b.n++; if (t.cardId && t.kind !== "pagamento_fatura") b.card = true; m.set(t.importId, b); }
+  const B = id => m.get(id) || (m.set(id, {id, n: 0, r: 0, a: 0, card: false, file: ""}), m.get(id));
+  for (const t of L("transactions")) {
+    if (t.importId) { const b = B(t.importId); b.n++; if (t.cardId && t.kind !== "pagamento_fatura") b.card = true; if (t.importFile) b.file = t.importFile; }
+    if (t.reconImport) B(t.reconImport)[t.status === "pendente" ? "a" : "r"]++;
+  }
   return [...m.values()].sort((a, b) => (a.id < b.id ? 1 : -1));
 }
 function vImportar(){
@@ -2298,13 +2841,29 @@ function vImportar(){
     <div class="list-simple">${T.cols.map(c => `<div><span>${esc(c[0])}</span><span class="small ${c[1] === "Sim" ? "" : "muted"}">${c[1] === "Sim" ? "obrigatória" : c[1] === "Não" ? "opcional" : esc(c[1].toLowerCase())}</span></div>`).join("")}</div>
     <div class="hact"><button class="btn" data-act="imp-template" data-k="${kind}">Baixar modelo (.xlsx)</button><label class="btn primary" for="imp-${kind}">Escolher planilha</label><input type="file" id="imp-${kind}" data-imp="${kind}" accept=".xlsx,.xls,.csv" hidden></div>
   </section>`; };
-  const bs = impBatches().slice(0, 6);
-  return head("Importar do Excel", "Traga lançamentos de outras planilhas ou aplicativos", "") + `
-  <p class="small muted">Baixe o modelo, preencha a partir da linha 3 (a linha 2 é um exemplo e é ignorada) e escolha o arquivo. Antes de gravar, o app mostra uma prévia com o que será importado e as linhas com problema. Contas e cartões precisam estar cadastrados com o mesmo nome usado na planilha; categorias que não existirem são criadas.</p>
-  <div class="grid2">${card("contas", "Despesas, receitas e transferências das contas bancárias, efetivadas ou pendentes.")}${card("cartao", "Compras e estornos do cartão de crédito, com o cartão usado e o mês de vencimento da fatura.")}</div>
+  if (S.bk) return vBkReview();
+  const bs = impBatches().slice(0, 8);
+  const hasDest = L("accounts").length || L("cards").length;
+  return head("Importar extratos", "Traga os lançamentos do banco sem digitar", "") + `
+  <section class="panel bk-hero">
+    <h2>Extrato da conta ou fatura do cartão</h2>
+    <p class="muted">Baixe o extrato no app ou internet banking do seu banco e escolha o arquivo. O app reconhece as colunas, sugere categorias, baixa as contas pendentes que já estavam lançadas, separa pagamentos de fatura e parcelas e avisa o que já foi importado. Você revisa tudo antes de gravar.</p>
+    <div class="bk-banks">${["OFX", "CSV", "Excel (.xls, .xlsx)"].map(x => `<span class="pill acc">${x}</span>`).join("")}${["Itaú", "Banco do Brasil", "Bradesco", "Sicredi", "Inter", "Nubank", "e outros"].map(x => `<span class="pill">${x}</span>`).join("")}</div>
+    <div class="bk-drop">${hasDest ? `<label class="btn primary" for="bk-file">Escolher arquivo do banco</label><input type="file" id="bk-file" accept=".ofx,.qfx,.csv,.txt,.xls,.xlsx" hidden>` : `<span class="banner">Cadastre uma conta ou um cartão antes. <button class="linkbtn" data-act="new-account">Cadastrar conta</button></span>`}</div>
+    <details class="bk-help"><summary>Como baixar o extrato no seu banco</summary><ul>
+      <li><b>OFX é o formato mais completo</b>: no extrato, procure “Exportar”, “Salvar como” ou “Baixar” e escolha OFX (às vezes aparece como “Money” ou “Quicken”). Itaú, Banco do Brasil, Bradesco, Sicredi e Inter oferecem no internet banking.</li>
+      <li><b>Nubank</b>: no app, o extrato da conta pode ser enviado por e-mail em OFX ou CSV; na fatura do cartão, use “Exportar fatura” (CSV ou OFX).</li>
+      <li><b>CSV ou Excel</b> também funcionam: o app encontra as colunas de data, descrição e valor (ou crédito e débito). Se não encontrar, você indica as colunas na revisão.</li>
+      <li>Pode importar o mesmo período mais de uma vez: o que já foi importado é reconhecido e fica desmarcado.</li>
+    </ul></details>
+  </section>
   <section class="panel"><h2>Importações feitas</h2>
-    <div class="list-simple">${bs.length ? bs.map(b => { const ts = parseInt(b.id.slice(3), 36); const d = new Date(ts); return `<div><span>${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())} · ${b.card ? "Cartão" : "Contas"}<br><span class="small muted">${b.n} lançamento${b.n === 1 ? "" : "s"}</span></span><button class="btn sm danger" data-act="imp-undo" data-id="${b.id}">Desfazer</button></div>`; }).join("") : `<p class="empty">Nenhuma importação ainda.</p>`}</div>
-  </section>`;
+    <div class="list-simple">${bs.length ? bs.map(b => { const ts = parseInt(b.id.slice(3), 36); const d = new Date(ts); return `<div><span>${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())} · ${b.file ? esc(b.file) : b.card ? "Cartão" : "Contas"}<br><span class="small muted">${b.n} lançamento${b.n === 1 ? "" : "s"}${b.r ? ` · ${b.r} pendente${b.r === 1 ? "" : "s"} baixado${b.r === 1 ? "" : "s"}` : ""}${b.a ? ` · ${b.a} previsto${b.a === 1 ? "" : "s"} pela média` : ""}</span></span><button class="btn sm danger" data-act="imp-undo" data-id="${b.id}">Desfazer</button></div>`; }).join("") : `<p class="empty">Nenhuma importação ainda.</p>`}</div>
+  </section>
+  <h2 style="margin-top:6px">Planilha modelo</h2>
+  <p class="small muted">Para trazer dados de outros controles. Baixe o modelo, preencha a partir da linha 3 (a linha 2 é um exemplo e é ignorada) e escolha o arquivo. Antes de gravar, o app mostra uma prévia com o que será importado e as linhas com problema. Contas e cartões precisam estar cadastrados com o mesmo nome usado na planilha; categorias que não existirem são criadas.</p>
+  <div class="grid2">${card("contas", "Despesas, receitas e transferências das contas bancárias, efetivadas ou pendentes.")}${card("cartao", "Compras e estornos do cartão de crédito, com o cartão usado e o mês de vencimento da fatura.")}</div>
+`;
 }
 
 /* ---------- eventos ---------- */
@@ -2370,11 +2929,20 @@ document.addEventListener("click", e => {
     case "imp-template": impDownload(el.dataset.k); break;
     case "imp-undo": {
       const b = impBatches().find(x => x.id === id); if (!b) break;
-      openModal({title: "Desfazer importação", body: `<p>Isto exclui os ${b.n} lançamentos dessa importação. As categorias criadas por ela continuam.</p>`,
-        foot: `<button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn danger solid" data-act="imp-undo-yes" data-id="${b.id}">Excluir ${b.n} lançamentos</button>`});
+      openModal({title: "Desfazer importação", body: `<p>Isto exclui os ${b.n} lançamentos dessa importação${b.r ? ` e volta ${b.r} ${b.r === 1 ? "lançamento" : "lançamentos"} baixado${b.r === 1 ? "" : "s"} para pendente` : ""}${b.a ? `, devolvendo também o valor anterior de ${b.a} ${b.a === 1 ? "previsto" : "previstos"}` : ""}. Categorias e regras criadas continuam.</p>`,
+        foot: `<button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn danger solid" data-act="imp-undo-yes" data-id="${b.id}">Desfazer importação</button>`});
       break;
     }
-    case "imp-undo-yes": Store.removeMany(L("transactions").filter(t => t.importId === id).map(t => ({col: "transactions", id: t.id}))); closeModal(); toast("Importação desfeita."); break;
+    case "imp-undo-yes": {
+      const back = L("transactions").filter(t => t.reconImport === id).map(t => { const {reconImport, reconPrev, fitid, ...rest} = t; return {col: "transactions", obj: {...rest, ...(reconPrev || {}), status: reconPrev?.status || "pendente"}}; });
+      if (back.length) Store.putMany(back);
+      Store.removeMany(L("transactions").filter(t => t.importId === id).map(t => ({col: "transactions", id: t.id}))); closeModal(); toast("Importação desfeita."); break;
+    }
+    case "bk-cancel": S.bk = null; render(); break;
+    case "bk-commit": bkCommit(); break;
+    case "bk-flip": if (S.bk) { S.bk.sign *= -1; S.bk.signSet = true; bkAnalyze(); render(); } break;
+    case "bk-cols": if (S.bk) { S.bk.showCols = !S.bk.showCols; render(); } break;
+    case "rule-del": Store.remove("rules", id); toast("Regra excluída."); break;
     case "plan-month": S.planMonth = addMonthsKey(S.planMonth, +el.dataset.d); render(); break;
     case "plan-edit": openPlanEdit(S.planMonth); break;
     case "plan-copy": planCopy(S.planMonth); break;
@@ -2452,6 +3020,29 @@ document.addEventListener("change", e => {
   if (e.target.name === "rep-cat") { S.repCatType = e.target.value; render(); return; }
   if (e.target.id === "rep-period") { S.repPeriod = e.target.value; render(); return; }
   if (e.target.id === "rep-pend") { S.repPend = e.target.checked; render(); return; }
+  if (e.target.id === "bk-file") { bkFile(e.target); return; }
+  if (S.bk && e.target.closest && e.target.closest(".bk, .bk-foot")) {
+    const B = S.bk, t = e.target, ds = t.dataset, row = i => B.rows.find(r => r.i === +i);
+    if (t.id === "bk-dest") { bkSetDest(t.value); return bkRefresh("bk-dest"); }
+    if (t.id === "bk-inv") { B.invoice = t.value; bkAnalyze(); return bkRefresh("bk-inv"); }
+    if (t.id === "bk-fut") { B.futures = t.checked; return bkRefresh("bk-fut"); }
+    if (t.id === "bk-avg") { B.avg = t.checked; return bkRefresh("bk-avg"); }
+    if (t.name === "bk-filter") { B.filter = t.value; return render(); }
+    if (ds.bkOn != null) { const r = row(ds.bkOn); if (r) { r.on = t.checked; if (r.on && r.action === "skip") r.action = "new"; } return bkRefresh(t.id); }
+    if (ds.bkAct != null) { const r = row(ds.bkAct); if (r) { r.action = t.value; r.on = t.value !== "skip"; } return bkRefresh(t.id); }
+    if (ds.bkCat != null) { const r = row(ds.bkCat); if (r) { r.catId = t.value; r.catManual = true; } return bkRefresh(t.id); }
+    if (ds.bkMap != null || t.id === "bk-hdr") {
+      const T = B.table; T.map = T.map || {date: -1, desc: [], amount: -1, credit: -1, debit: -1, type: -1, id: -1};
+      if (t.id === "bk-hdr") T.hdr = Math.max(0, +t.value || 0) - 1;
+      else if (ds.bkMap === "desc") T.map.desc = [+t.value, T.map.desc[1] ?? -1].filter(x => x >= 0);
+      else if (ds.bkMap === "desc2") T.map.desc = [T.map.desc[0] ?? -1, +t.value].filter(x => x >= 0);
+      else T.map[ds.bkMap] = +t.value;
+      if (ds.bkMap === "amount" && +t.value >= 0) { T.map.credit = -1; T.map.debit = -1; }
+      if ((ds.bkMap === "credit" || ds.bkMap === "debit") && +t.value >= 0) T.map.amount = -1;
+      T.auto = "ajuste manual";
+      bkRemap(B); return bkRefresh(t.id);
+    }
+  }
   if (e.target.dataset && e.target.dataset.sim) { const sm = S.sims.find(x => x.id === e.target.dataset.sim); if (sm) { sm.on = e.target.checked; simsSave(); render(); } return; }
   if (e.target.id === "pj-acc") { S.pj.acc = e.target.value; render(); return; }
   if (e.target.id === "pj-h") { S.pj.h = +e.target.value || 90; render(); return; }
