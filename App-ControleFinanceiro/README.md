@@ -21,7 +21,8 @@ Aplicativo web de uma página só (HTML + JavaScript, sem dependências) para co
   - Reconhece sozinho as colunas (data, descrição, valor ou crédito/débito, tipo D/C), o banco, a codificação do arquivo e as linhas de saldo e total. Se algo sair errado, dá para ajustar as colunas à mão ou inverter os sinais.
   - Mostra uma tela de revisão antes de gravar. Em cada linha você escolhe a ação e a categoria, com filtros Todos, Novos, Conciliados e Fora.
   - Concilia com o que já está lançado:
-    - dá baixa nos lançamentos pendentes de valor e data próximos;
+    - substitui o previsto (pendente) pelo valor real que saiu da conta. Contas provisionadas pela média raramente batem centavo a centavo, então a diferença é aceita quando a descrição, a categoria ou um vínculo já aprendido confirmam ("ENEL DISTRIBUICAO" paga "Conta de luz"). A linha mostra o previsto, o real e a diferença;
+    - reprovisiona pela média (opcional, ligado por padrão): os próximos previstos da mesma conta passam a valer a média dos últimos 3 valores reais;
     - reconhece pagamentos de fatura e transferências entre as suas contas;
     - marca o que já foi importado, pelo ID do OFX ou por valor, data e descrição parecida.
   - Na fatura do cartão, separa compras e estornos, ignora a linha de pagamento (que entra pelo extrato da conta) e reconhece "Parcela 3/10", criando as parcelas futuras nas faturas seguintes.
