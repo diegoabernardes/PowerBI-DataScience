@@ -319,8 +319,6 @@ dialog form{display:flex;flex-direction:column;max-height:calc(100vh - 34px)}
 .pj-alert.neg{background:var(--neg-bg);color:var(--neg)}
 .pj-alert.pos{background:var(--pos-bg);color:var(--pos)}
 .pj-alert b,.pj-verdict b{font-weight:600;white-space:nowrap}
-.pj-cell .bs{display:none}
-.pj-det .pj-dh{flex-wrap:wrap}
 .chart .a-neg{fill:var(--neg);opacity:.16}
 .chart .l-neg{fill:none;stroke:var(--neg);stroke-width:2;stroke-linejoin:round}
 .chart .l-base{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4}
@@ -328,10 +326,6 @@ dialog form{display:flex;flex-direction:column;max-height:calc(100vh - 34px)}
 .chart .mk-lbl{fill:var(--neg);font:600 11px var(--f-body)}
 .sw.base{background:var(--muted)}
 .sw.base.line{width:16px;height:2px;border-radius:0}
-.pj-month{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:16px 4px 6px;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:2px solid var(--line)}
-.pj-month b{white-space:nowrap;font-size:.85rem;letter-spacing:0;font-weight:500;color:var(--ink)}
-.pj-month b.neg{color:var(--neg)}
-.pj-month:first-child{padding-top:0}
 .pj-day{border-bottom:1px solid var(--line);padding:2px 0 4px}
 .pj-day.neg{background:color-mix(in srgb,var(--neg-bg) 55%,transparent)}
 .pj-day.first-neg{box-shadow:inset 3px 0 0 var(--neg)}
@@ -340,7 +334,33 @@ dialog form{display:flex;flex-direction:column;max-height:calc(100vh - 34px)}
 .pj-date{color:var(--muted);font-size:.85rem}
 .pj-date b{font-family:var(--f-mono);font-weight:500;color:var(--ink);font-size:.9rem}
 .pj-dh .pill{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.pj-dh .ps{display:none}
+.pj-tree .ps{display:none}
+.pj-ctl{display:flex;flex-wrap:wrap;gap:6px}
+.pj-start{display:flex;justify-content:space-between;gap:10px;padding:4px 8px 10px;color:var(--muted);font-size:.9rem}
+.pj-start b{font-weight:600;color:var(--ink)}
+.pj-cols{display:grid;grid-template-columns:minmax(0,1fr) 150px 130px;gap:10px;padding:0 8px 6px 32px;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:2px solid var(--line)}
+.pj-cols span:not(:first-child){text-align:right}
+.pj-row{display:grid;grid-template-columns:18px minmax(0,1fr) 150px 130px;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 8px 11px 4px;cursor:pointer;font:inherit;color:inherit}
+.pj-row:hover{background:color-mix(in srgb,var(--surface-2) 55%,transparent)}
+.pj-row.lv-m .pj-lbl b{font-family:var(--f-display);font-weight:700;font-size:1.02rem}
+.pj-row.lv-w{padding-left:20px;padding-block:9px;font-size:.93rem}
+.pj-row.lv-w .pj-lbl b{font-weight:500;font-family:var(--f-mono);font-size:.88rem}
+.pj-car{display:inline-block;text-align:center;color:var(--muted);font-size:1.15rem;line-height:1}
+.pj-row[aria-expanded="true"] .pj-car{transform:rotate(90deg)}
+.pj-row[aria-expanded="true"].lv-m{background:var(--surface-2)}
+.pj-lbl{display:grid;min-width:0}
+.pj-lbl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pj-sub{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;font-size:.78rem;color:var(--muted);margin-top:2px}
+.pj-var{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;font-size:.88rem}
+.pj-var i{font-style:normal;font-size:.68rem;margin-right:5px}
+.pj-var.up{color:var(--pos)} .pj-var.down{color:var(--neg)} .pj-var.flat{color:var(--muted)}
+.pj-end{text-align:right;font-weight:600;white-space:nowrap}
+.pj-weeks{background:color-mix(in srgb,var(--surface-2) 30%,transparent)}
+.pj-days{padding:2px 0 6px 34px;border-bottom:1px solid var(--line);background:var(--surface)}
+.pj-days .pj-day:last-child{border-bottom:0}
+.pj-sub .pj-s + .pj-s::before{content:"·";margin-right:6px}
+.pj-none{padding:8px 6px;font-size:.85rem;color:var(--muted)}
+.pj-net .pj-var{font-size:.82rem}
 .pj-bal,.pj-net{flex:none}
 .pj-date{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .pj-net{margin-left:auto;color:var(--muted);font-size:.82rem}
@@ -352,26 +372,6 @@ dialog form{display:flex;flex-direction:column;max-height:calc(100vh - 34px)}
 .pj-it.sim .ag-desc{font-style:italic}
 .sim-dot{background:transparent;border:1.5px dashed var(--accent)}
 .ag-sp{width:28px}
-.pj-mnav{max-width:420px;margin:0 auto 10px;width:100%}
-.pj-mnav .icon-btn:disabled{opacity:.3;cursor:default}
-.pj-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.pj-wd{text-align:center;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;padding-bottom:2px}
-.pj-cell{display:grid;grid-template-rows:auto 1fr auto;gap:2px;min-height:66px;padding:5px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);text-align:left;cursor:pointer;min-width:0;font:inherit;color:inherit}
-.pj-cell .n{font-size:.75rem;color:var(--muted)}
-.pj-cell .b{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:.8rem;font-weight:500;align-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pj-cell .mv{display:flex;gap:3px;height:6px}
-.pj-cell .mv i,.mvk{display:inline-block;width:6px;height:6px;border-radius:50%}
-.pj-cell .mv i.in,.mvk.in{background:var(--pos)} .pj-cell .mv i.out,.mvk.out{background:var(--neg)}
-.pj-cell.neg{background:var(--neg-bg);border-color:color-mix(in srgb,var(--neg) 35%,var(--line))}
-.pj-cell.neg .b{color:var(--neg)}
-.pj-cell.first-neg{border:2px solid var(--neg)}
-.pj-cell.today .n{color:var(--accent);font-weight:700}
-.pj-cell.sel{outline:2px solid var(--accent);outline-offset:1px}
-.pj-cell.off{background:transparent;border-style:dashed;cursor:default;opacity:.5}
-.pj-cell:not(.off):hover{border-color:var(--muted)}
-.pj-cal-note{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.pj-det{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:4px 0 8px}
-.pj-det-f{padding:6px 8px 0}
 .sim-list{display:grid}
 .sim-line{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 4px;border-top:1px solid var(--line);white-space:nowrap}
 .sim-line:first-child{border-top:0}
@@ -392,26 +392,32 @@ dialog form{display:flex;flex-direction:column;max-height:calc(100vh - 34px)}
   .pj-dh{gap:6px;padding-inline:4px}
   .pj-date{font-size:.8rem}
   .pj-net{font-size:.76rem}
-  .pj-list .pj-net{visibility:hidden;width:0;overflow:hidden}
-  .pj-list .pj-date{flex:none}
-  .pj-dh .pl{display:none} .pj-dh .ps{display:inline}
+  .pj-tree .pj-net{display:none}
+  .pj-tree .pj-dh .pj-bal{margin-left:auto}
+  .pj-tree .pj-date{flex:none}
+  .pj-cols{grid-template-columns:minmax(0,1fr) 62px 100px;gap:6px;padding-left:22px;padding-right:4px}
+  .pj-row{grid-template-columns:14px minmax(0,1fr) 62px 100px;gap:6px;padding-right:4px}
+  .pj-row.lv-w .pj-lbl b{font-family:var(--f-body);font-size:.86rem}
+  .pj-row.lv-m .pj-lbl b{font-size:.95rem}
+  .pj-sub .pj-s.x{display:none}
+  .pj-sub .pj-s::before{content:none!important}
+  .pj-sub .pill{font-size:.6rem;padding:1px 6px}
+  .pj-row.lv-w{padding-left:8px}
+  .pj-end{font-size:.84rem}
+  .pj-var{font-size:.78rem}
+  .pj-tree .pl{display:none} .pj-tree .ps{display:inline}
+  .pj-days{padding-left:6px}
+  .pj-ctl{width:100%} .pj-ctl .btn{flex:1;justify-content:center}
   .pj-dh .pill{font-size:.62rem;padding:1px 6px}
   .pj-it{grid-template-columns:minmax(0,1fr) auto 28px;gap:6px;padding-left:10px;font-size:.9rem}
   .pj-it .ag-v{font-size:.82rem}
   .pj-it .pill{display:none}
-  .pj-cal{gap:3px}
-  .pj-cell{min-height:54px;padding:4px 3px;border-radius:6px}
-  .pj-cell .b{font-size:.64rem;letter-spacing:-.02em}
-  .pj-cell .n{font-size:.68rem}
-  .pj-wd{font-size:.6rem;letter-spacing:0}
-  .sim-line{grid-template-columns:auto minmax(0,1fr) auto;row-gap:4px}
+            .sim-line{grid-template-columns:auto minmax(0,1fr) auto;row-gap:4px}
   .sim-line .ag-c{display:inline}
   .sim-line .ag-t{flex-direction:column;align-items:flex-start;gap:0}
   .sim-line .ag-t > *{max-width:100%}
   .sim-line .ag-c{flex:none}
-  .pj-cell .bl{display:none} .pj-cell .bs{display:inline}
-  .pj-det .pj-date{flex:1 1 100%}
-  .sim-acts{grid-column:2 / -1;justify-content:flex-end}
+      .sim-acts{grid-column:2 / -1;justify-content:flex-end}
 }
 @media (prefers-reduced-motion:no-preference){ .btn,.tile,.row{transition:background .12s,border-color .12s} }
 </style>
@@ -479,7 +485,7 @@ const S = {
   invOpen: new Set(), lancView: (() => { try { return localStorage.getItem("livro-caixa-lancview") || "detalhado"; } catch { return "detalhado"; } })(),
   repTab: "fluxo", repYear: todayISO().slice(0,4), repPend: true, repCatType: "despesa", repPeriod: "", repData: null,
   ag: {cat: "", dir: "", per: ""},
-  pj: {h: 90, acc: "", view: (() => { try { return localStorage.getItem("livro-caixa-pjview") || "lista"; } catch { return "lista"; } })(), month: todayISO().slice(0,7), day: "", all: false}, pjData: null, sims: simsLoad(),
+  pj: {h: 90, acc: "", open: new Set()}, pjData: null, sims: simsLoad(),
   balMonth: todayISO().slice(0,7), planMonth: todayISO().slice(0,7), balPend: (() => { try { return localStorage.getItem("livro-caixa-balpend") !== "0"; } catch { return true; } })()
 };
 const L = col => [...S.data[col].values()];
@@ -1075,50 +1081,84 @@ function pjItem(e){
     <span class="ag-v ${cls}">${v}</span><span class="ag-sp" aria-hidden="true"></span>
   </div>`;
 }
+const pjS = (txt, extra) => txt ? `<span class="pj-s${extra ? " x" : ""}">${txt}</span>` : "";
+const pjN = n => n ? `<span class="pj-s"><span class="pl">${n} ${n > 1 ? "movimentos" : "movimento"}</span><span class="ps">${n} mov.</span></span>` : `<span class="pj-s"><span class="pl">sem movimentos</span><span class="ps">sem mov.</span></span>`;
 const pjPill = (cls, long, short) => `<span class="pill ${cls}"><span class="pl">${long}</span><span class="ps">${short}</span></span>`;
-function pjList(P){
-  const today = todayISO(), monthEnd = new Map();
-  P.days.forEach(d => monthEnd.set(d.date.slice(0,7), d));
-  let h = "", lastM = "";
+const cap = x => x[0].toUpperCase() + x.slice(1);
+function pjStat(ds){
+  const open = ds[0].open, close = ds[ds.length - 1].close;
+  return {open, close, net: close - open, n: sum(ds, d => d.items.length), neg: ds.some(d => d.close < 0), min: ds.reduce((m, d) => (d.close < m.close ? d : m), ds[0])};
+}
+// Meses > semanas (domingo a sábado, cortadas no mês) > dias
+function pjGroups(P){
+  const months = [];
   for (const d of P.days) {
-    const isNeg = P.neg && d.date === P.neg.date, isMin = d.date === P.min.date && P.min.close < P.start;
-    if (!(S.pj.all || d.items.length || d.date === today || isNeg)) continue;
-    const m = d.date.slice(0,7);
-    if (m !== lastM) { const e = monthEnd.get(m); h += `<div class="pj-month"><span>${fmonthLong(m)}</span><span>${e.date.slice(8,10) === pad(lastDay(+m.slice(0,4), +m.slice(5,7))) ? "Fim do mês" : `Até ${fdateShort(e.date)}`} <b class="num ${e.close < 0 ? "neg" : ""}">${money(e.close)}</b></span></div>`; lastM = m; }
-    h += `<div class="pj-day${d.close < 0 ? " neg" : ""}${d.date === today ? " today" : ""}${isNeg ? " first-neg" : ""}" id="pj-${d.date}">
-      <div class="pj-dh"><span class="pj-date"><b>${fdateShort(d.date)}</b> ${dow(d.date)}${d.date === today ? " · hoje" : ""}</span>${isNeg ? `${pjPill("neg", "fica negativo", "negativo")}` : ""}${isMin && !isNeg ? pjPill("warn", "menor saldo", "mínimo") : ""}${P.rec && d.date === P.rec.date ? pjPill("pos", "volta ao positivo", "positivo") : ""}
-        <span class="pj-net num">${d.net ? `${d.net < 0 ? "−" : "+"}${money(Math.abs(d.net))}` : ""}</span><span class="pj-bal num ${d.close < 0 ? "neg" : ""}" title="Saldo no fim do dia">${money(d.close)}</span></div>
-      ${d.items.map(pjItem).join("")}
-    </div>`;
+    let m = months[months.length - 1];
+    if (!m || m.key !== d.date.slice(0,7)) { m = {key: d.date.slice(0,7), days: [], weeks: []}; months.push(m); }
+    m.days.push(d);
+    let w = m.weeks[m.weeks.length - 1];
+    if (!w || dow(d.date) === "dom") { w = {key: d.date, days: []}; m.weeks.push(w); }
+    w.days.push(d);
+  }
+  return months;
+}
+function pjVar(net){
+  if (!net) return `<span class="pj-var flat"><span class="pl">sem variação</span><span class="ps">—</span></span>`;
+  const up = net > 0, a = Math.abs(net);
+  return `<span class="pj-var ${up ? "up" : "down"}" title="${up ? "Aumenta" : "Diminui"} ${money(a)}"><i aria-hidden="true">${up ? "▲" : "▼"}</i><span class="pl">${money(a)}</span><span class="ps">${(a / 100).toLocaleString("pt-BR", {maximumFractionDigits: 0})}</span></span>`;
+}
+function pjFlag(ds, P){
+  if (P.neg && ds.includes(P.neg)) return pjPill("neg", `fica negativo em ${fdateShort(P.neg.date)}`, `negativo ${fdateShort(P.neg.date)}`);
+  if (ds.some(d => d.close < 0)) return pjPill("neg", "saldo negativo", "negativo");
+  if (P.rec && ds.includes(P.rec)) return pjPill("pos", `volta ao positivo em ${fdateShort(P.rec.date)}`, `positivo ${fdateShort(P.rec.date)}`);
+  return "";
+}
+function pjRowBtn(lv, k, isOpen, label, sub, st){
+  return `<button type="button" class="pj-row lv-${lv}${st.neg ? " neg" : ""}" data-act="pj-tog" data-k="${esc(k)}" aria-expanded="${isOpen}">
+    <span class="pj-car" aria-hidden="true">›</span>
+    <span class="pj-lbl"><b>${label}</b>${sub ? `<span class="pj-sub">${sub}</span>` : ""}</span>
+    ${pjVar(st.net)}<span class="pj-end num ${st.close < 0 ? "neg" : ""}">${money(st.close)}</span>
+  </button>`;
+}
+function pjDay(d, P){
+  const today = todayISO(), isNeg = P.neg && d === P.neg, isMin = d === P.min && P.min.close < P.start;
+  return `<div class="pj-day${d.close < 0 ? " neg" : ""}${d.date === today ? " today" : ""}${isNeg ? " first-neg" : ""}">
+    <div class="pj-dh"><span class="pj-date"><b>${fdateShort(d.date)}</b> ${dow(d.date)}${d.date === today ? " · hoje" : ""}</span>${isNeg ? pjPill("neg", "fica negativo", "negativo") : ""}${isMin && !isNeg ? pjPill("warn", "menor saldo", "mínimo") : ""}${P.rec && d === P.rec ? pjPill("pos", "volta ao positivo", "positivo") : ""}
+      <span class="pj-net">${pjVar(d.net)}</span><span class="pj-bal num ${d.close < 0 ? "neg" : ""}" title="Saldo no fim do dia">${money(d.close)}</span></div>
+    ${d.items.map(pjItem).join("")}
+  </div>`;
+}
+function pjTree(P){
+  const today = todayISO(), open = S.pj.open;
+  let h = `<div class="pj-start"><span>Saldo hoje, ${fdateShort(today)}</span><b class="num ${P.start < 0 ? "neg" : ""}">${money(P.start)}</b></div>
+    <div class="pj-cols" aria-hidden="true"><span>Período</span><span>Variação</span><span>Saldo final</span></div>`;
+  for (const m of pjGroups(P)) {
+    const st = pjStat(m.days), k = `m:${m.key}`, isO = open.has(k), mi = +m.key.slice(5,7) - 1, y = m.key.slice(0,4);
+    const first = m.days[0].date, last = m.days[m.days.length - 1].date;
+    const range = first.slice(8,10) !== "01" ? `a partir de ${fdateShort(first)}` : last !== dateIn(m.key, 31) ? `até ${fdateShort(last)}` : "";
+    const sub = pjFlag(m.days, P) + pjS(range, true) + pjN(st.n) + pjS(st.min.close < st.open && st.min.close < st.close ? `menor saldo ${money(st.min.close)} em ${fdateShort(st.min.date)}` : "", true);
+    h += pjRowBtn("m", k, isO, `<span class="pl">${cap(MES[mi])} de ${y}</span><span class="ps">${cap(MES[mi].slice(0,3))} ${y}</span>`, sub, st);
+    if (!isO) continue;
+    h += `<div class="pj-weeks">`;
+    for (const w of m.weeks) {
+      const ws = pjStat(w.days), wk = `w:${w.key}`, wo = open.has(wk);
+      const a = w.days[0].date, b = w.days[w.days.length - 1].date, mm = MES[mi].slice(0,3);
+      const lbl = a === b ? `${a.slice(8,10)}/${mm}` : `<span class="pl">${a.slice(8,10)} a ${b.slice(8,10)}/${mm}</span><span class="ps">${a.slice(8,10)}–${b.slice(8,10)}/${mm}</span>`;
+      const wsub = pjFlag(w.days, P) + pjS(today >= a && today <= b ? "esta semana" : "", true) + pjN(ws.n);
+      h += pjRowBtn("w", wk, wo, lbl, wsub, ws);
+      if (!wo) continue;
+      const shown = w.days.filter(d => d.items.length || d.date === today || d === P.neg);
+      h += `<div class="pj-days">${shown.length ? shown.map(d => pjDay(d, P)).join("") : `<p class="pj-none">Nenhum movimento previsto. O saldo fica em ${money(ws.close)}.</p>`}</div>`;
+    }
+    h += `</div>`;
   }
   return h;
 }
-function pjCal(P){
-  const today = todayISO(), m0 = today.slice(0,7), m1 = P.end.slice(0,7);
-  if (S.pj.month < m0) S.pj.month = m0; if (S.pj.month > m1) S.pj.month = m1;
-  const m = S.pj.month, y = +m.slice(0,4), mo = +m.slice(5,7), nd = lastDay(y, mo);
-  const first = new Date(Date.UTC(y, mo - 1, 1)).getUTCDay();
-  const map = new Map(P.days.map(d => [d.date, d]));
-  let sel = S.pj.day && S.pj.day.startsWith(m) && map.has(S.pj.day) ? S.pj.day : "";
-  if (!sel) sel = P.neg && P.neg.date.startsWith(m) ? P.neg.date : today.startsWith(m) ? today : P.days.find(d => d.date.startsWith(m))?.date || "";
-  let cells = DOW.map(w => `<span class="pj-wd">${w}</span>`).join("") + `<span class="pj-blank"></span>`.repeat(first);
-  for (let i = 1; i <= nd; i++) {
-    const iso = `${m}-${pad(i)}`, d = map.get(iso);
-    const ins = d && d.items.some(e => e.amount > 0), outs = d && d.items.some(e => e.amount < 0);
-    cells += d
-      ? `<button type="button" class="pj-cell${d.close < 0 ? " neg" : ""}${iso === today ? " today" : ""}${iso === sel ? " sel" : ""}${P.neg && iso === P.neg.date ? " first-neg" : ""}" data-act="pj-day" data-d="${iso}" aria-label="${i} de ${MES[mo - 1]}: saldo ${money(d.close)}${d.items.length ? `, ${d.items.length} movimento${d.items.length > 1 ? "s" : ""}` : ""}" aria-pressed="${iso === sel}"><span class="n">${i}</span><span class="b"><span class="bl">${fmtShort(d.close)}</span><span class="bs">${fmtShort(d.close).replace(" mil", "k").replace(" mi", "M")}</span></span><span class="mv">${ins ? `<i class="in"></i>` : ""}${outs ? `<i class="out"></i>` : ""}</span></button>`
-      : `<span class="pj-cell off"><span class="n">${i}</span></span>`;
-  }
-  const sd = map.get(sel);
-  const detail = sd ? `<div class="pj-det">
-      <div class="pj-dh"><span class="pj-date"><b>${fdate(sd.date)}</b> ${dow(sd.date)}${sd.date === today ? " · hoje" : ""}</span>${P.neg && sd.date === P.neg.date ? pjPill("neg", "fica negativo", "negativo") : ""}<span class="pj-net num">${sd.net ? `${sd.net < 0 ? "−" : "+"}${money(Math.abs(sd.net))}` : ""}</span><span class="pj-bal num ${sd.close < 0 ? "neg" : ""}">${money(sd.close)}</span></div>
-      ${sd.items.length ? sd.items.map(pjItem).join("") : `<p class="small muted" style="padding:8px 4px">Nenhum movimento previsto. Saldo do dia: ${money(sd.close)}.</p>`}
-      <p class="small muted pj-det-f">Começa o dia com ${money(sd.open)} e termina com <b class="num ${sd.close < 0 ? "neg" : ""}">${money(sd.close)}</b>.</p>
-    </div>` : "";
-  return `<div class="bal-month pj-mnav"><button class="icon-btn" data-act="pj-month" data-d="-1" aria-label="Mês anterior" ${m <= m0 ? "disabled" : ""}>‹</button><strong>${fmonthLong(m)}</strong><button class="icon-btn" data-act="pj-month" data-d="1" aria-label="Próximo mês" ${m >= m1 ? "disabled" : ""}>›</button></div>
-    <div class="pj-cal">${cells}</div>
-    <p class="small muted pj-cal-note">Cada dia mostra o saldo previsto no fim do dia. <i class="mvk in"></i> entrada <i class="mvk out"></i> saída. Toque num dia para ver os detalhes.</p>
-    ${detail}`;
+function pjDepth(level){
+  const P = S.pjData && S.pjData.P; if (!P) return;
+  S.pj.open = new Set();
+  if (level === "m") return;
+  for (const m of pjGroups(P)) { S.pj.open.add(`m:${m.key}`); if (level === "d") m.weeks.forEach(w => S.pj.open.add(`w:${w.key}`)); }
 }
 function simVerdict(P, B){
   if (!S.sims.some(s => s.on !== false)) return "";
@@ -1166,13 +1206,13 @@ function vFluxo(){
   </section>
   <section class="panel">
     <div class="panel-h"><h2>Simulador “e se”</h2><button class="btn sm" data-act="sim-new">+ Simular compra ou receita</button></div>
-    ${S.sims.length ? `<div class="sim-list">${S.sims.map(simLine).join("")}</div>${simVerdict(P, B || P)}` : `<p class="small muted">Antes de comprar, teste: informe o valor, as parcelas e se é no cartão ou na conta. O gráfico, o calendário e a lista mostram como o saldo ficaria. Nada é lançado de verdade até você tocar em “Lançar”.</p>`}
+    ${S.sims.length ? `<div class="sim-list">${S.sims.map(simLine).join("")}</div>${simVerdict(P, B || P)}` : `<p class="small muted">Antes de comprar, teste: informe o valor, as parcelas e se é no cartão ou na conta. O gráfico e a lista mostram como o saldo ficaria. Nada é lançado de verdade até você tocar em “Lançar”.</p>`}
     ${S.sims.length ? `<p class="small muted" style="margin-top:8px">As simulações ficam guardadas só neste aparelho.</p>` : ""}
   </section>
   <section class="panel">
-    <div class="panel-h"><div class="seg view-seg" role="radiogroup" aria-label="Visualização"><label><input type="radio" name="pj-view" value="lista" ${pj.view === "lista" ? "checked" : ""}><span>Lista</span></label><label><input type="radio" name="pj-view" value="calendario" ${pj.view === "calendario" ? "checked" : ""}><span>Calendário</span></label></div>
-      ${pj.view === "lista" ? `<label class="toggle"><input type="checkbox" id="pj-all" ${pj.all ? "checked" : ""}> Mostrar dias sem movimento</label>` : ""}</div>
-    ${pj.view === "lista" ? `<div class="pj-list">${pjList(P)}</div>` : pjCal(P)}
+    <div class="panel-h"><div><h2>Mês a mês</h2><p class="small muted">Toque num mês para ver as semanas e numa semana para ver os dias.</p></div>
+      <div class="pj-ctl" role="group" aria-label="Abrir níveis"><button class="btn sm" data-act="pj-depth" data-d="m">Só meses</button><button class="btn sm" data-act="pj-depth" data-d="w">Semanas</button><button class="btn sm" data-act="pj-depth" data-d="d">Tudo</button></div></div>
+    <div class="pj-tree" id="pj-tree">${pjTree(P)}</div>
     <p class="small muted" style="margin-top:12px">Conta: saldo efetivado de hoje + lançamentos pendentes (a pagar e a receber) + faturas de cartão em aberto no vencimento${hasSim ? " + simulações ligadas" : ""}. Pendentes vencidos entram hoje. Para projetar o salário de todos os meses, lance a receita como “A receber” com “Repetir todo mês” e efetive cada uma quando cair na conta.</p>
   </section>`;
 }
@@ -2348,8 +2388,8 @@ document.addEventListener("click", e => {
     case "rep-year": S.repYear = String(+S.repYear + +el.dataset.d); render(); break;
     case "rep-export": repExport(); break;
     case "rep-cat-open": S.month = `${S.repYear}-${S.repPeriod}`; S.f = {kind: "", status: S.repPend ? "" : "efetivada", cat: id, src: "", q: ""}; location.hash = "lancamentos"; break;
-    case "pj-day": S.pj.day = el.dataset.d; render(); { const c = document.querySelector(`.pj-cell[data-d="${el.dataset.d}"]`); if (c) c.focus(); } break;
-    case "pj-month": S.pj.month = addMonthsKey(S.pj.month, +el.dataset.d); S.pj.day = ""; render(); break;
+    case "pj-tog": { const k = el.dataset.k; S.pj.open.has(k) ? S.pj.open.delete(k) : S.pj.open.add(k); const t = $("#pj-tree"); if (t && S.pjData) { t.innerHTML = pjTree(S.pjData.P); const r = t.querySelector(`[data-k="${k}"]`); if (r) r.focus(); } break; }
+    case "pj-depth": { pjDepth(el.dataset.d); const t = $("#pj-tree"); if (t && S.pjData) t.innerHTML = pjTree(S.pjData.P); break; }
     case "pj-salary": { const cat = L("categories").find(c => c.type === "receita" && norm(c.name) === "salario"); openTx(newDraft({kind: "receita", status: "pendente", repeat: "12", description: "Salário", categoryId: cat ? cat.id : "", accountId: S.pj.acc || L("accounts")[0]?.id || ""})); break; }
     case "sim-new": if (!L("accounts").length) { toast("Cadastre uma conta primeiro."); break; } openSim(null); break;
     case "sim-edit": { const sm = S.sims.find(x => x.id === id); if (sm) openSim(sm); break; }
@@ -2415,8 +2455,6 @@ document.addEventListener("change", e => {
   if (e.target.dataset && e.target.dataset.sim) { const sm = S.sims.find(x => x.id === e.target.dataset.sim); if (sm) { sm.on = e.target.checked; simsSave(); render(); } return; }
   if (e.target.id === "pj-acc") { S.pj.acc = e.target.value; render(); return; }
   if (e.target.id === "pj-h") { S.pj.h = +e.target.value || 90; render(); return; }
-  if (e.target.id === "pj-all") { S.pj.all = e.target.checked; render(); return; }
-  if (e.target.name === "pj-view") { S.pj.view = e.target.value; try { localStorage.setItem("livro-caixa-pjview", S.pj.view); } catch {} render(); return; }
   const agMap = {"ag-cat": "cat", "ag-dir": "dir", "ag-per": "per"};
   if (agMap[e.target.id]) { S.ag[agMap[e.target.id]] = e.target.value; render(); return; }
   if (e.target.id === "bal-pend") { S.balPend = e.target.checked; try { localStorage.setItem("livro-caixa-balpend", S.balPend ? "1" : "0"); } catch {} render(); return; }
