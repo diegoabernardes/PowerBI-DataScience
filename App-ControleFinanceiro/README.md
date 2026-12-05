@@ -10,9 +10,15 @@ Aplicativo web de uma página só (HTML + JavaScript, sem dependências) para co
 - **Lançamentos pendentes** (contas a pagar e a receber): não alteram o saldo até serem efetivados. Na efetivação dá para ajustar a data, o valor (juros ou desconto) e a conta.
 - **Planejamento**: limite de gasto por categoria em cada mês, com previsto versus realizado, status (dentro, atenção ou estourou), ritmo do mês, valor disponível por dia, gastos fora do planejamento, média dos últimos 3 meses e cópia do planejamento do mês anterior.
 - **Saldo dia a dia**: projeção do saldo para os próximos 30 dias a 12 meses (todas as contas ou uma só), somando o saldo efetivado de hoje, os pendentes a pagar e a receber e as faturas em aberto no vencimento. Mostra em que dia o saldo fica negativo, o menor saldo e quando volta ao positivo, com gráfico e uma lista mês a mês que se abre em semanas (domingo a sábado) e depois em dias, mostrando a variação e o saldo final de cada período (com botão para efetivar cada item). O botão "Projetar receita mensal" lança o salário como "a receber" nos próximos 12 meses. O Painel avisa quando o saldo vai ficar negativo nos próximos 90 dias.
-  - Cartão **Gasto médio por dia** do mês atual, sem separar por categoria. Os gastos são as despesas das contas (pagas e a pagar) mais as compras no cartão pela data da compra, menos estornos; transferências e pagamentos de fatura ficam de fora. O cartão mostra três números:
-    - a média do mês: gastos ÷ dias do mês;
-    - o ritmo até hoje: o que já foi gasto ÷ dias que passaram;
+  - Cartão **Gasto médio por dia** do mês atual, sem separar por categoria. Os gastos são as despesas das contas (pagas e a pagar) mais as compras no cartão pela data da compra, menos estornos; transferências e pagamentos de fatura ficam de fora. O cartão separa as **contas fixas** do **gasto do dia a dia**. Contas fixas são:
+    - despesas com "Repetir todo mês";
+    - parcelas do cartão;
+    - despesas que aparecem uma vez por mês com a mesma descrição e categoria, no mês anterior ou já lançadas para o próximo.
+
+    A opção "Incluir contas fixas na média" decide se elas entram no cálculo; a escolha fica salva no aparelho. O cartão mostra:
+    - a média por dia: gastos ÷ dias do mês;
+    - o total das contas fixas;
+    - o ritmo até hoje;
     - quanto ainda dá para gastar por dia até o fim do mês sem o saldo previsto ficar negativo.
 - **Simulador "e se"**: teste uma compra ou receita (à vista ou parcelada, na conta ou no cartão) e veja como o saldo ficaria, comparado com o cenário sem ela. Depois, um toque transforma a simulação em lançamentos de verdade. As simulações ficam só no aparelho.
 - **Metas**: valor e prazo de cada objetivo, quanto guardar por mês e se isso cabe na sobra média dos últimos meses. A meta pode acompanhar o saldo de uma conta (ex.: poupança) ou um valor guardado informado à mão.
