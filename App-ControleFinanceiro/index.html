@@ -438,6 +438,12 @@ dialog form{display:flex;flex-direction:column;max-height:calc(100vh - 34px)}
       .sim-acts{grid-column:2 / -1;justify-content:flex-end}
 }
 /* importação de extratos */
+.imp-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.imp-opt{display:grid;gap:3px;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);font:inherit;color:inherit;cursor:pointer;min-width:0}
+.imp-opt:hover{border-color:var(--accent)}
+.imp-opt b{font-weight:600;color:var(--accent)}
+.imp-opt span{font-size:.85rem;color:var(--muted)}
+#imp-extrato{scroll-margin-top:16px}
 .bk-hero{display:grid;gap:12px}
 .bk-drop{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .bk-banks{display:flex;flex-wrap:wrap;gap:6px}
@@ -727,7 +733,7 @@ const ICON = {
   mais:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'
 };
 const svg = k => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
-const ROUTES = [["painel","Painel"],["contas","Contas"],["cartoes","Cartões"],["lancamentos","Lançamentos"],["agenda","A pagar e receber"],["fluxo","Saldo dia a dia"],["planejamento","Planejamento"],["metas","Metas"],["balanco","Balanço mensal"],["relatorios","Relatórios"],["importar","Importar extratos"],["categorias","Categorias"],["ajustes","Ajustes"]];
+const ROUTES = [["painel","Painel"],["contas","Contas"],["cartoes","Cartões"],["lancamentos","Lançamentos"],["agenda","A pagar e receber"],["fluxo","Saldo dia a dia"],["planejamento","Planejamento"],["metas","Metas"],["balanco","Balanço mensal"],["relatorios","Relatórios"],["importar","Importar dados"],["categorias","Categorias"],["ajustes","Ajustes"]];
 const BOTTOM = [["painel","Painel"],["contas","Contas"],["cartoes","Cartões"],["lancamentos","Lançam."],["agenda","Agenda"],["mais","Mais"]];
 const COLORS = ["#0d5c4c","#2f6fb0","#7b4bb3","#b0397a","#c2542d","#a87b00","#4f7d2a","#5b6b65"];
 
@@ -971,7 +977,7 @@ function lancList(){
 function vLancamentos(){
   const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`;
   const f = S.f;
-  return head("Lançamentos", "Todas as movimentações do mês, de contas e cartões", `<a class="btn" href="#importar">Importar do Excel</a>${btnNew}`) + `
+  return head("Lançamentos", "Todas as movimentações do mês, de contas e cartões", `<button class="btn" data-act="go-planilha">Importar do Excel</button>${btnNew}`) + `
   <section class="panel">
     <div class="panel-h">${monthNav(S.month, "month")}<div class="seg view-seg" role="radiogroup" aria-label="Visualização"><label><input type="radio" name="lanc-view" value="detalhado" ${S.lancView !== "fatura" ? "checked" : ""}><span>Detalhado</span></label><label><input type="radio" name="lanc-view" value="fatura" ${S.lancView === "fatura" ? "checked" : ""}><span>Por fatura</span></label></div></div>
     <div class="filters" style="margin-bottom:10px">
@@ -1878,7 +1884,7 @@ function vMais(){
     <div><a class="linkbtn" href="#planejamento">Planejamento</a><span class="muted small">Limite de gasto por categoria</span></div>
     <div><a class="linkbtn" href="#balanco">Balanço mensal</a><span class="muted small">Receitas e despesas por categoria</span></div>
     <div><a class="linkbtn" href="#relatorios">Relatórios</a><span class="muted small">Fluxo de caixa e categorias</span></div>
-    <div><a class="linkbtn" href="#importar">Importar extratos</a><span class="muted small">OFX, CSV e Excel do banco</span></div>
+    <div><a class="linkbtn" href="#importar">Importar dados</a><span class="muted small">Extrato do banco ou planilha Excel</span></div>
     <div><a class="linkbtn" href="#categorias">Categorias</a><span class="muted small">${L("categories").length}</span></div>
     <div><a class="linkbtn" href="#ajustes">Ajustes, backup e dados</a></div>
   </div></section>`;
@@ -2933,8 +2939,12 @@ function vImportar(){
   if (S.bk) return vBkReview();
   const bs = impBatches().slice(0, 8);
   const hasDest = L("accounts").length || L("cards").length;
-  return head("Importar extratos", "Traga os lançamentos do banco sem digitar", "") + `
-  <section class="panel bk-hero">
+  return head("Importar dados", "Traga lançamentos do extrato do banco ou de uma planilha Excel, sem digitar", "") + `
+  <nav class="imp-pick" aria-label="O que importar">
+    <button class="imp-opt" data-act="go-extrato"><b>Extrato bancário</b><span>OFX, CSV ou Excel baixado do banco</span></button>
+    <button class="imp-opt" data-act="go-planilha"><b>Lançamentos do Excel</b><span>Planilha modelo com transações ou compras no cartão</span></button>
+  </nav>
+  <section class="panel bk-hero" id="imp-extrato">
     <h2>Extrato da conta ou fatura do cartão</h2>
     <p class="muted">Baixe o extrato no app ou internet banking do seu banco e escolha o arquivo. O app reconhece as colunas, sugere categorias, baixa as contas pendentes que já estavam lançadas, separa pagamentos de fatura e parcelas e avisa o que já foi importado. Você revisa tudo antes de gravar.</p>
     <div class="bk-banks">${["OFX", "CSV", "Excel (.xls, .xlsx)"].map(x => `<span class="pill acc">${x}</span>`).join("")}${["Itaú", "Banco do Brasil", "Bradesco", "Sicredi", "Inter", "Nubank", "e outros"].map(x => `<span class="pill">${x}</span>`).join("")}</div>
@@ -2949,7 +2959,7 @@ function vImportar(){
   <section class="panel"><h2>Importações feitas</h2>
     <div class="list-simple">${bs.length ? bs.map(b => { const ts = parseInt(b.id.slice(3), 36); const d = new Date(ts); return `<div><span>${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())} · ${b.file ? esc(b.file) : b.card ? "Cartão" : "Contas"}<br><span class="small muted">${b.n} lançamento${b.n === 1 ? "" : "s"}${b.r ? ` · ${b.r} pendente${b.r === 1 ? "" : "s"} baixado${b.r === 1 ? "" : "s"}` : ""}${b.a ? ` · ${b.a} previsto${b.a === 1 ? "" : "s"} pela média` : ""}</span></span><button class="btn sm danger" data-act="imp-undo" data-id="${b.id}">Desfazer</button></div>`; }).join("") : `<p class="empty">Nenhuma importação ainda.</p>`}</div>
   </section>
-  <h2 style="margin-top:6px">Planilha modelo</h2>
+  <h2 style="margin-top:6px;scroll-margin-top:16px" id="imp-planilha">Importar lançamentos do Excel</h2>
   <p class="small muted">Para trazer dados de outros controles. Baixe o modelo, preencha a partir da linha 3 (a linha 2 é um exemplo e é ignorada) e escolha o arquivo. Antes de gravar, o app mostra uma prévia com o que será importado e as linhas com problema. Contas e cartões precisam estar cadastrados com o mesmo nome usado na planilha; categorias que não existirem são criadas.</p>
   <div class="grid2">${card("contas", "Despesas, receitas e transferências das contas bancárias, efetivadas ou pendentes.")}${card("cartao", "Compras e estornos do cartão de crédito, com o cartão usado e o mês de vencimento da fatura.")}</div>
 `;
@@ -3028,6 +3038,12 @@ document.addEventListener("click", e => {
       Store.removeMany(L("transactions").filter(t => t.importId === id).map(t => ({col: "transactions", id: t.id}))); closeModal(); toast("Importação desfeita."); break;
     }
     case "bk-cancel": S.bk = null; render(); break;
+    case "go-extrato": case "go-planilha": {
+      const target = act === "go-extrato" ? "imp-extrato" : "imp-planilha";
+      if (S.route !== "importar") location.hash = "importar";
+      setTimeout(() => { const el = document.getElementById(target); if (el) el.scrollIntoView({behavior: "smooth", block: "start"}); }, 80);
+      break;
+    }
     case "bk-commit": bkCommit(); break;
     case "bk-flip": if (S.bk) { S.bk.sign *= -1; S.bk.signSet = true; bkAnalyze(); render(); } break;
     case "bk-cols": if (S.bk) { S.bk.showCols = !S.bk.showCols; render(); } break;
