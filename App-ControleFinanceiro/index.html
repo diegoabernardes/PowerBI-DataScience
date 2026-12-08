@@ -437,6 +437,32 @@ dialog form{display:flex;flex-direction:column;max-height:calc(100vh - 34px)}
   .sim-line .ag-c{flex:none}
       .sim-acts{grid-column:2 / -1;justify-content:flex-end}
 }
+/* imposto de renda */
+.ir-h{margin:8px 0 -4px;font-size:1rem}
+.ir-tot{font-size:1.1rem;font-weight:600}
+.ir-prov{border-top:1px solid var(--line)}
+.ir-prov summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 4px;cursor:pointer;list-style:none;min-width:0}
+.ir-prov summary::-webkit-details-marker{display:none}
+.ir-prov summary::before{content:"›";color:var(--muted);transition:transform .15s;flex:none}
+.ir-prov[open] summary::before{transform:rotate(90deg)}
+.ir-pn{display:grid;gap:2px;min-width:0;flex:1}
+.ir-pn b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ir-items{padding:0 4px 10px 20px}
+.ir-it{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;padding:4px 0;cursor:pointer;font-size:.9rem}
+.ir-it:hover{background:color-mix(in srgb,var(--surface-2) 55%,transparent)}
+.ir-d{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ir-checks{display:grid;gap:8px;padding-left:18px;line-height:1.5}
+.ir-cats summary{display:flex;justify-content:space-between;align-items:baseline;gap:10px;cursor:pointer;list-style:none}
+.ir-cats summary > span{white-space:nowrap}
+.ir-cats summary::-webkit-details-marker{display:none}
+.ir-cats summary h2::before{content:"› ";color:var(--muted)}
+.ir-cats[open] summary h2::before{content:"⌄ "}
+.ir-cat-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px 18px}
+.ir-cat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);align-items:center;gap:10px;min-width:0}
+.ir-cat .chip{overflow-wrap:normal;word-break:normal}
+.ir-cat select{min-width:0;width:100%}
+.ir-chip{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+@media (max-width:760px){ .ir-cat-list{grid-template-columns:1fr} .ir-cat{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)} .ir-items{padding-left:8px} }
 /* importação de extratos */
 .imp-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .imp-opt{display:grid;gap:3px;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);font:inherit;color:inherit;cursor:pointer;min-width:0}
@@ -547,7 +573,7 @@ const S = {
   selAccount: null, selCard: null, invKey: {},
   f: {kind:"", status:"", cat:"", src:"", q:""},
   invOpen: new Set(), lancView: (() => { try { return localStorage.getItem("livro-caixa-lancview") || "detalhado"; } catch { return "detalhado"; } })(),
-  repTab: "fluxo", repYear: todayISO().slice(0,4), repPend: true, repCatType: "despesa", repPeriod: "", repData: null,
+  irYear: "", repTab: "fluxo", repYear: todayISO().slice(0,4), repPend: true, repCatType: "despesa", repPeriod: "", repData: null,
   ag: {cat: "", dir: "", per: ""}, bk: null,
   pj: {h: 90, acc: "", open: new Set()}, pjData: null, sims: simsLoad(),
   balMonth: todayISO().slice(0,7), planMonth: todayISO().slice(0,7), balPend: (() => { try { return localStorage.getItem("livro-caixa-balpend") !== "0"; } catch { return true; } })()
@@ -730,10 +756,11 @@ const ICON = {
   fluxo:'<path d="M3 17l5-5 4 3 8-8M15 7h5v5"/>',
   metas:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
   relatorios:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  irpf:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 17l6-6M9.5 11.5h.01M14.5 16.5h.01"/>',
   mais:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'
 };
 const svg = k => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
-const ROUTES = [["painel","Painel"],["contas","Contas"],["cartoes","Cartões"],["lancamentos","Lançamentos"],["agenda","A pagar e receber"],["fluxo","Saldo dia a dia"],["planejamento","Planejamento"],["metas","Metas"],["balanco","Balanço mensal"],["relatorios","Relatórios"],["importar","Importar dados"],["categorias","Categorias"],["ajustes","Ajustes"]];
+const ROUTES = [["painel","Painel"],["contas","Contas"],["cartoes","Cartões"],["lancamentos","Lançamentos"],["agenda","A pagar e receber"],["fluxo","Saldo dia a dia"],["planejamento","Planejamento"],["metas","Metas"],["balanco","Balanço mensal"],["relatorios","Relatórios"],["irpf","Imposto de Renda"],["importar","Importar dados"],["categorias","Categorias"],["ajustes","Ajustes"]];
 const BOTTOM = [["painel","Painel"],["contas","Contas"],["cartoes","Cartões"],["lancamentos","Lançam."],["agenda","Agenda"],["mais","Mais"]];
 const COLORS = ["#0d5c4c","#2f6fb0","#7b4bb3","#b0397a","#c2542d","#a87b00","#4f7d2a","#5b6b65"];
 
@@ -755,6 +782,7 @@ function txRow(t, {accId = null, running = null, showSrc = true, actions = true}
     t.kind === "transferencia" ? `<span class="pill">Transferência</span>` : "",
     t.kind === "pagamento_fatura" ? `<span class="pill">Pagamento de fatura</span>` : "",
     statusPill(t), catChip(t.categoryId),
+    irOf(t) ? `<span class="chip ir-chip">IR · ${IR[irOf(t)].short}</span>` : "",
     showSrc ? `<span class="chip">${esc(srcLabel(t))}</span>` : ""
   ].join("");
   const act = actions && t.status === "pendente" && PENDABLE.includes(t.kind)
@@ -816,6 +844,7 @@ function vPainel(){
   const PJ = accs.length ? projection({h: 90, accId: "", sims: false}) : null;
   return head("Painel", `Hoje, ${fdate(today)}`) + `
   ${PJ && PJ.neg ? `<p class="pj-alert neg"><b>Atenção:</b> pelo previsto, seu saldo fica negativo em <b>${dow(PJ.neg.date)}, ${fdate(PJ.neg.date)}</b> e chega a ${money(PJ.min.close)} em ${fdate(PJ.min.date)}. <button class="linkbtn" data-act="nav" data-r="fluxo">Ver saldo dia a dia</button></p>` : ""}
+  ${(() => { const mo = +today.slice(5, 7), y = String(+today.slice(0, 4) - 1); return mo >= 3 && mo <= 5 && L("categories").some(c => c.irpf) ? `<p class="banner">Época da declaração: o <b>dossiê de IRPF ${y}</b> está pronto para conferir com os informes de rendimentos. <button class="linkbtn" data-act="ir-open" data-y="${y}">Abrir dossiê</button></p>` : ""; })()}
   ${late.length ? `<p class="banner">${late.length} ${late.length === 1 ? "conta vencida" : "contas vencidas"} somando ${money(sum(late, i => i.amount))}. <button class="linkbtn" data-act="nav" data-r="agenda">Ver agenda</button></p>` : ""}
   <section class="kpis" aria-label="Resumo">
     <div class="kpi"><div class="eyebrow">Saldo em contas</div><div class="v ${atual < 0 ? "neg" : ""}">${money(atual)}</div><div class="h">Só lançamentos efetivados</div></div>
@@ -1884,6 +1913,7 @@ function vMais(){
     <div><a class="linkbtn" href="#planejamento">Planejamento</a><span class="muted small">Limite de gasto por categoria</span></div>
     <div><a class="linkbtn" href="#balanco">Balanço mensal</a><span class="muted small">Receitas e despesas por categoria</span></div>
     <div><a class="linkbtn" href="#relatorios">Relatórios</a><span class="muted small">Fluxo de caixa e categorias</span></div>
+    <div><a class="linkbtn" href="#irpf">Imposto de Renda</a><span class="muted small">Dossiê de IRPF, deduções e rendimentos</span></div>
     <div><a class="linkbtn" href="#importar">Importar dados</a><span class="muted small">Extrato do banco ou planilha Excel</span></div>
     <div><a class="linkbtn" href="#categorias">Categorias</a><span class="muted small">${L("categories").length}</span></div>
     <div><a class="linkbtn" href="#ajustes">Ajustes, backup e dados</a></div>
@@ -1891,10 +1921,10 @@ function vMais(){
 }
 
 /* ---------- render ---------- */
-const VIEWS = {painel: vPainel, contas: vContas, cartoes: vCartoes, lancamentos: vLancamentos, agenda: vAgenda, fluxo: vFluxo, metas: vMetas, planejamento: vPlanejamento, balanco: vBalanco, relatorios: vRelatorios, importar: vImportar, categorias: vCategorias, ajustes: vAjustes, mais: vMais};
+const VIEWS = {painel: vPainel, contas: vContas, cartoes: vCartoes, lancamentos: vLancamentos, agenda: vAgenda, fluxo: vFluxo, metas: vMetas, planejamento: vPlanejamento, balanco: vBalanco, relatorios: vRelatorios, irpf: vIrpf, importar: vImportar, categorias: vCategorias, ajustes: vAjustes, mais: vMais};
 function render(){
   $("#nav-side").innerHTML = ROUTES.map(([r, l]) => `<a href="#${r}" ${S.route === r ? 'aria-current="page"' : ""}>${svg(r)}<span>${l}</span></a>`).join("");
-  $("#nav-bottom").innerHTML = BOTTOM.map(([r, l]) => `<a href="#${r}" ${S.route === r || (r === "mais" && ["fluxo", "metas", "planejamento", "balanco", "relatorios", "importar", "categorias", "ajustes"].includes(S.route)) ? 'aria-current="page"' : ""}>${svg(r)}<span>${l}</span></a>`).join("");
+  $("#nav-bottom").innerHTML = BOTTOM.map(([r, l]) => `<a href="#${r}" ${S.route === r || (r === "mais" && ["fluxo", "metas", "planejamento", "balanco", "relatorios", "irpf", "importar", "categorias", "ajustes"].includes(S.route)) ? 'aria-current="page"' : ""}>${svg(r)}<span>${l}</span></a>`).join("");
   $("#store-note").textContent = S.mode === "cloud" ? "Dados salvos na sua conta, visíveis só para você." : S.mode === "local" ? "Dados salvos só neste navegador." : "Carregando…";
   const v = $("#view");
   if (!S.loaded) { v.innerHTML = head("Livro-Caixa", "Carregando seus dados…", "") + `<section class="panel"><p class="muted">Buscando contas, cartões e lançamentos.</p></section>`; return; }
@@ -1973,6 +2003,17 @@ function fixedField(d, editing){
   const tip = on && !editing && d.kind === "despesa" ? "Dica: use “Repetir todo mês” para deixar os próximos meses previstos no Saldo dia a dia." : "Contas fixas ficam separadas do gasto do dia a dia no Saldo dia a dia.";
   return `<div class="field"><label class="toggle"><input type="checkbox" name="fixedBox" id="tx-fixed" ${on ? "checked" : ""}> Conta fixa${set ? "" : on ? " (reconhecida automaticamente)" : ""}</label><small class="hint">${tip}</small></div>`;
 }
+// Imposto de Renda no lançamento: segue a categoria, fica fora ou usa outro tipo; CPF/CNPJ e beneficiário para o dossiê
+function irField(d){
+  const kind = d.kind === "cartao" ? d.cardKind : d.kind;
+  if (!["despesa", "receita", "cartao_despesa", "cartao_estorno"].includes(kind)) return "";
+  const grp = kind === "receita" ? IR_REND : IR_DED, cat = get("categories", d.categoryId), ck = cat && irGroupOk(cat.irpf, kind) ? cat.irpf : "";
+  const cur = d.irpf === "nao" || irGroupOk(d.irpf, kind) ? d.irpf : "", eff = cur === "nao" ? "" : cur || ck;
+  const sel = `<select name="irpf" id="tx-irpf"><option value="">${ck ? `Pela categoria: ${IR[ck].label}` : "Pela categoria: não entra"}</option>${grp.map(k => `<option value="${k}" ${cur === k ? "selected" : ""}>${IR[k].label}</option>`).join("")}${ck ? `<option value="nao" ${cur === "nao" ? "selected" : ""}>Não entra no IR</option>` : ""}</select>`;
+  let h = field("Imposto de Renda", sel, eff ? IR[eff].hint : "");
+  if (eff && IR[eff].doc) h += `<div class="frow">${field(IR[eff].group === "ded" ? "CPF/CNPJ de quem recebeu" : "CNPJ da fonte pagadora", `<input name="irpfDoc" id="tx-irdoc" inputmode="numeric" maxlength="18" value="${esc(irFmtDoc(d.irpfDoc))}" placeholder="Opcional">`)}${IR[eff].group === "ded" ? field("Beneficiário", `<input name="irpfWho" id="tx-irwho" maxlength="60" value="${esc(d.irpfWho || "")}" placeholder="Titular">`) : ""}</div>`;
+  return h;
+}
 function txBody(d, editing){
   const accs = L("accounts"), cards = L("cards");
   const catType = d.kind === "receita" ? "receita" : "despesa";
@@ -2018,6 +2059,7 @@ function txBody(d, editing){
     if (!editing && !isPay) h += field("Repetir todo mês", `<select name="repeat" id="tx-rep">${repeatOpts}</select>`, +d.repeat > 1 ? "Os meses seguintes entram como pendentes, com o mesmo valor." : "");
     if (d.kind === "despesa") h += fixedField(d, editing);
   }
+  h += irField(d);
   h += field("Observação", `<textarea name="notes" id="tx-notes" maxlength="500">${esc(d.notes)}</textarea>`);
   return h;
 }
@@ -2038,7 +2080,7 @@ function openTx(draft, editingId){
       if (n === "kind") D.categoryId = "";
       if (n === "fixedBox") D.fixed = e.target.checked;
       if (n === "repKind") D.fixed = e.target.value === "fixa";
-      if (["kind", "cardKind", "cardId", "date", "status", "installments", "repeat", "accountId", "invoice", "fixedBox", "repKind"].includes(n)) {
+      if (["kind", "cardKind", "cardId", "date", "status", "installments", "repeat", "accountId", "invoice", "fixedBox", "repKind", "irpf", "categoryId"].includes(n)) {
         $("#dlg-body").innerHTML = txBody(D, !!DEDIT);
         const el = form.querySelector(`[name="${n}"]${e.target.type === "radio" ? ":checked" : ""}`); if (el) el.focus();
         if (n === "repeat") { const q = form.querySelector(".fx-ask.open"); if (q) q.scrollIntoView({block: "nearest", behavior: "smooth"}); }
@@ -2065,6 +2107,11 @@ function commitTx(d){
     Object.assign(base, {kind: d.cardKind === "cartao_estorno" ? "cartao_estorno" : "cartao_despesa", cardId: card.id, invoice: d.invoice || invoiceFor(card, d.date), status: "efetivada"});
   } else return "Escolha o tipo de lançamento.";
   if (typeof d.fixed === "boolean" && (base.kind === "despesa" || base.kind === "cartao_despesa")) base.fixed = d.fixed;
+  if ("irpf" in d && ["despesa", "receita", "cartao_despesa", "cartao_estorno"].includes(base.kind)) {
+    const doc = String(d.irpfDoc || "").trim();
+    if (doc && !irDocOk(doc)) return "O CPF tem 11 dígitos e o CNPJ, 14. Corrija ou deixe em branco.";
+    Object.assign(base, {irpf: d.irpf === "nao" || irGroupOk(d.irpf, base.kind) ? d.irpf : "", irpfDoc: doc.replace(/\D/g, ""), irpfWho: String(d.irpfWho || "").trim()});
+  }
 
   if (DEDIT) { const old = get("transactions", DEDIT); Store.put("transactions", {...old, ...base, id: DEDIT}); toast("Lançamento salvo."); return; }
   const n = base.kind === "cartao_despesa" ? Math.max(1, +d.installments || 1) : (base.kind === "despesa" || base.kind === "receita") ? Math.max(1, +d.repeat || 1) : 1;
@@ -2165,11 +2212,14 @@ function openCat(c){
     title: c ? "Editar categoria" : "Nova categoria",
     body: `${field("Nome", `<input name="name" id="ct-name" value="${esc(c?.name)}" required maxlength="40">`)}
       ${field("Tipo", radios("type", [["despesa", "Despesa"], ["receita", "Receita"]], c?.type || "despesa"))}
+      ${field("Imposto de Renda", `<select name="irpf" id="ct-irpf"><option value="">Não entra no IR</option><optgroup label="Deduções (categorias de despesa)">${IR_DED.map(k => `<option value="${k}" ${c?.irpf === k ? "selected" : ""}>${IR[k].label}</option>`).join("")}</optgroup><optgroup label="Rendimentos (categorias de receita)">${IR_REND.map(k => `<option value="${k}" ${c?.irpf === k ? "selected" : ""}>${IR[k].label}</option>`).join("")}</optgroup></select>`, "Os lançamentos desta categoria entram no dossiê de IRPF.")}
       ${field("Cor", swatches(c?.color))}`,
     foot: footSave("Salvar", c ? `<button type="button" class="btn danger spacer" data-act="del-cat" data-id="${c.id}">Excluir</button>` : ""),
     onSubmit: fd => {
       if (!fd.name.trim()) return "Informe o nome da categoria.";
-      Store.put("categories", {...(c || {id: newId()}), name: fd.name.trim(), type: fd.type === "receita" ? "receita" : "despesa", color: fd.color});
+      const type = fd.type === "receita" ? "receita" : "despesa";
+      if (fd.irpf && !irGroupOk(fd.irpf, type)) return type === "receita" ? "Para receitas, escolha um tipo de rendimento." : "Para despesas, escolha um tipo de dedução.";
+      Store.put("categories", {...(c || {id: newId()}), name: fd.name.trim(), type, color: fd.color, irpf: fd.irpf || ""});
       toast("Categoria salva.");
     }
   });
@@ -2184,7 +2234,7 @@ const DEFAULT_CATS = [
 ];
 function defaultCats(){
   const have = new Set(L("categories").map(c => `${c.type}:${c.name.toLowerCase()}`));
-  const list = DEFAULT_CATS.filter(([n, t]) => !have.has(`${t}:${n.toLowerCase()}`)).map(([name, type, ci]) => ({col: "categories", obj: {id: newId() + Math.random().toString(36).slice(2, 5), name, type, color: COLORS[ci]}}));
+  const list = DEFAULT_CATS.filter(([n, t]) => !have.has(`${t}:${n.toLowerCase()}`)).map(([name, type, ci]) => ({col: "categories", obj: {id: newId() + Math.random().toString(36).slice(2, 5), name, type, color: COLORS[ci], irpf: irSuggest({name, type})}}));
   if (!list.length) return toast("As categorias padrão já existem.");
   Store.putMany(list); toast(`${list.length} categorias criadas.`);
 }
@@ -2930,6 +2980,164 @@ function impBatches(){
   }
   return [...m.values()].sort((a, b) => (a.id < b.id ? 1 : -1));
 }
+/* ---------- Imposto de Renda (IRPF) ---------- */
+// Marcação por categoria (category.irpf) com ajuste por lançamento (t.irpf: "" segue a categoria, "nao" fica fora, ou um tipo).
+// Deduções valem para despesas e compras no cartão (estornos descontam); rendimentos valem para receitas. Só lançamentos efetivados entram.
+const IR = {
+  saude: {label: "Saúde (despesas médicas)", short: "Saúde", group: "ded", doc: true, hint: "Médicos, dentistas, psicólogos, fisioterapeutas, fonoaudiólogos, hospitais, exames e plano de saúde. Sem limite de valor. Remédios de farmácia e academia não deduzem."},
+  educacao: {label: "Educação (instrução)", short: "Educação", group: "ded", doc: true, hint: "Escola, faculdade, pós-graduação e ensino técnico, com limite anual por pessoa. Curso de idiomas, curso livre, material e transporte escolar não deduzem."},
+  previdencia: {label: "Previdência privada (PGBL)", short: "PGBL", group: "ded", doc: true, hint: "PGBL e previdência complementar, até 12% dos rendimentos tributáveis. VGBL não deduz."},
+  pensao: {label: "Pensão alimentícia judicial", short: "Pensão", group: "ded", doc: true, hint: "Só a fixada por decisão judicial ou escritura pública."},
+  tributavel: {label: "Rendimento tributável", short: "Tributável", group: "rend", doc: true, hint: "Salário, pró-labore, aposentadoria, aluguel recebido, freelance e serviços prestados."},
+  isento: {label: "Rendimento isento", short: "Isento", group: "rend", doc: false, hint: "Poupança, LCI e LCA, dividendos, FGTS, indenizações e bolsas de estudo sem contraprestação."},
+  exclusivo: {label: "Tributação exclusiva", short: "Exclusiva", group: "rend", doc: true, hint: "13º salário, PLR, juros sobre capital próprio e rendimentos de aplicações de renda fixa."}
+};
+const IR_DED = ["saude", "educacao", "previdencia", "pensao"], IR_REND = ["tributavel", "isento", "exclusivo"];
+const IR_EDU_LIM = 356150; // limite anual de educação por pessoa (R$ 3.561,50); confira a cada ano na Receita Federal
+const irGroupOk = (k, kind) => !!IR[k] && (IR[k].group === "ded" ? ["despesa", "cartao_despesa", "cartao_estorno"].includes(kind) : kind === "receita");
+function irOf(t){
+  if (!t || t.irpf === "nao") return "";
+  const k = t.irpf || get("categories", t.categoryId)?.irpf || "";
+  return irGroupOk(k, t.kind) ? k : "";
+}
+function irSuggest(c){
+  const n = norm(c.name);
+  if (c.type === "despesa") {
+    if (/farmac|remedio|drogaria|academia|cosmet/.test(n)) return "";
+    if (/saude|medic|dentist|odonto|psicolog|fisioter|fono|hospital|clinica|exame|laborat|plano de saude|terapia/.test(n)) return "saude";
+    if (/idioma|ingles|espanhol|curso livre|material escolar/.test(n)) return "";
+    if (/educa|escola|faculdade|colegio|universidade|pos-grad|mensalidade escolar|ensino/.test(n)) return "educacao";
+    if (/previd|pgbl/.test(n)) return "previdencia";
+    if (/pensao/.test(n)) return "pensao";
+  } else {
+    if (/13|decimo|plr|participacao nos lucros|jcp|juros sobre capital/.test(n)) return "exclusivo";
+    if (/poupanca|dividend|lci|lca|fgts|indeniza/.test(n)) return "isento";
+    if (/salario|pro-labore|prolabore|aposentadoria|aluguel|freela|honorario|servico/.test(n)) return "tributavel";
+  }
+  return "";
+}
+const irYearDefault = () => { const t = todayISO(); return String(+t.slice(5, 7) <= 6 ? +t.slice(0, 4) - 1 : +t.slice(0, 4)); };
+const irBase = desc => String(desc || "").replace(/\s*\(\d{1,2}\/\d{1,2}\)\s*$/, "").trim();
+const irDocOk = d => { const x = String(d || "").replace(/\D/g, ""); return x.length === 11 || x.length === 14; };
+function irFmtDoc(d){
+  const x = String(d || "").replace(/\D/g, "");
+  if (x.length === 11) return x.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+  if (x.length === 14) return x.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
+  return String(d || "").trim();
+}
+// dossiê do ano: totais por tipo, agrupados por prestador / fonte pagadora (CPF/CNPJ ou descrição) e beneficiário
+function irDossier(y){
+  const out = {}, pend = [];
+  for (const k of Object.keys(IR)) out[k] = {k, total: 0, n: 0, prov: new Map()};
+  for (const t of L("transactions")) {
+    if (!t.date || t.date.slice(0, 4) !== y) continue;
+    const k = irOf(t); if (!k) continue;
+    if (t.status === "pendente") { pend.push(t); continue; }
+    const v = t.kind === "cartao_estorno" ? -t.amount : t.amount;
+    const name = irBase(t.description), doc = String(t.irpfDoc || "").replace(/\D/g, ""), who = String(t.irpfWho || "").trim();
+    const key = `${norm(bkKey(name) || name)}|${norm(who)}`;
+    const S0 = out[k]; S0.total += v; S0.n++;
+    if (!S0.prov.has(key)) S0.prov.set(key, {key, name, doc: "", who, total: 0, items: []});
+    const P = S0.prov.get(key); P.total += v; P.items.push(t); if (doc) P.doc = doc;
+    if (t.date >= (P.last || "")) { P.last = t.date; P.name = name; }
+  }
+  for (const S0 of Object.values(out)) S0.list = [...S0.prov.values()].sort((a, b) => b.total - a.total);
+  const trib = out.tributavel.total, warn = [];
+  // lançamentos que costumam ser marcados por engano (farmácia em Saúde, curso de idiomas em Educação)
+  const SUS = {saude: /farmac|drogaria|drogasil|droga raia|pague menos|panvel|academia|smart ?fit|otica|cosmet|perfum/, educacao: /idioma|ingles|espanhol|wizard|fisk|ccaa|cultura inglesa|material|uniforme|livraria|transporte escolar|van escolar/};
+  const sus = Object.keys(SUS).flatMap(k => out[k].list.flatMap(p => p.items)).filter(t => SUS[irOf(t)] && SUS[irOf(t)].test(norm(t.description)));
+  const noDoc = IR_DED.flatMap(k => out[k].list.filter(p => !irDocOk(p.doc)).map(p => ({k, p})));
+  const edu = new Map(); for (const p of out.educacao.list) { const w = p.who || "Titular"; edu.set(w, (edu.get(w) || 0) + p.total); }
+  for (const [w, v] of edu) if (v > IR_EDU_LIM) warn.push(`Educação de ${w}: ${money(v)} pagos, mas só ${money(IR_EDU_LIM)} deduzem por pessoa.`);
+  if (out.previdencia.total > Math.round(trib * 0.12)) warn.push(`PGBL: ${money(out.previdencia.total)} pagos, acima de 12% dos rendimentos tributáveis lançados (${money(Math.round(trib * 0.12))}). O excedente não deduz.`);
+  const ded = sum(IR_DED, k => out[k].total);
+  const dedOk = sum(IR_DED.filter(k => k !== "educacao" && k !== "previdencia"), k => out[k].total) + sum([...edu.values()], v => Math.min(v, IR_EDU_LIM)) + Math.min(out.previdencia.total, Math.round(trib * 0.12));
+  const untagged = L("categories").filter(c => !c.irpf && irSuggest(c));
+  return {y, out, pend, noDoc, warn, sus, ded, dedOk, untagged, any: Object.values(out).some(S0 => S0.n) || pend.length > 0};
+}
+function irProvRow(k, p){
+  const docTxt = p.doc ? irFmtDoc(p.doc) : (IR[k].doc ? `<span class="pill warn">sem CPF/CNPJ</span>` : `<span class="muted">—</span>`);
+  return `<details class="ir-prov"><summary><span class="ir-pn"><b>${esc(p.name)}</b><span class="small muted">${docTxt}${p.who ? ` · ${esc(p.who)}` : ""} · ${p.items.length} ${p.items.length === 1 ? "lançamento" : "lançamentos"}</span></span><span class="num">${money(p.total)}</span></summary>
+    <div class="ir-items">${p.items.sort((a, b) => a.date < b.date ? -1 : 1).map(t => `<div class="ir-it" data-act="edit-tx" data-id="${t.id}" tabindex="0" role="button"><span class="num muted">${fdateShort(t.date)}</span><span class="ir-d">${esc(t.description)}</span><span class="num">${t.kind === "cartao_estorno" ? "−" : ""}${money(t.amount)}</span></div>`).join("")}
+      ${IR[k].doc ? `<div class="hact" style="margin-top:6px"><button class="btn sm" data-act="ir-doc" data-k="${k}" data-key="${esc(p.key)}">${p.doc ? "Editar CPF/CNPJ e beneficiário" : "Informar CPF/CNPJ e beneficiário"}</button></div>` : ""}</div>
+  </details>`;
+}
+function irSection(D, k){
+  const S0 = D.out[k];
+  return `<section class="panel ir-sec"><div class="panel-h"><div><h2>${IR[k].label}</h2><p class="small muted">${IR[k].hint}</p></div><span class="num ir-tot">${money(S0.total)}</span></div>
+    ${S0.list.length ? S0.list.map(p => irProvRow(k, p)).join("") : `<p class="empty">Nada lançado em ${D.y}.</p>`}</section>`;
+}
+function irCatsPanel(){
+  const cats = L("categories").sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
+  const sel = c => { const keys = c.type === "despesa" ? IR_DED : IR_REND; return `<select data-ir-cat="${esc(c.id)}" aria-label="Imposto de Renda: ${esc(c.name)}"><option value="">Não entra no IR</option>${keys.map(k => `<option value="${k}" ${c.irpf === k ? "selected" : ""}>${IR[k].label}</option>`).join("")}</select>`; };
+  const tagged = cats.filter(c => c.irpf).length;
+  return `<details class="panel ir-cats" ${tagged ? "" : "open"}><summary><h2>Categorias marcadas para o IR</h2><span class="small muted">${tagged} de ${cats.length}</span></summary>
+    <p class="small muted" style="margin:8px 0 10px">Tudo que for lançado numa categoria marcada entra no dossiê. Para um lançamento diferente da categoria, ajuste no próprio lançamento, em "Imposto de Renda".</p>
+    ${cats.length ? `<div class="ir-cat-list">${cats.map(c => `<div class="ir-cat"><span class="chip" style="color:var(--ink)"><i class="dot" style="background:${esc(c.color)}"></i>${esc(c.name)}</span>${sel(c)}</div>`).join("")}</div>` : `<p class="empty">Nenhuma categoria cadastrada.</p>`}
+  </details>`;
+}
+function vIrpf(){
+  const y = S.irYear || (S.irYear = irYearDefault()), D = irDossier(y), O = D.out, cur = todayISO().slice(0, 4);
+  const yearNav = `<div class="bal-month" style="max-width:360px;margin:0 auto;width:100%"><button class="icon-btn" data-act="ir-year" data-d="-1" aria-label="Ano anterior">‹</button><strong>${y}</strong><button class="icon-btn" data-act="ir-year" data-d="1" aria-label="Próximo ano" ${+y >= +cur ? "disabled" : ""}>›</button></div>`;
+  const checks = [
+    ...D.untagged.length ? [`<li><b>${D.untagged.length} ${D.untagged.length === 1 ? "categoria parece" : "categorias parecem"} entrar no IR e ainda não ${D.untagged.length === 1 ? "está marcada" : "estão marcadas"}</b>: ${D.untagged.map(c => `${esc(c.name)} → ${IR[irSuggest(c)].short}`).join(", ")}. <button class="linkbtn" data-act="ir-suggest">Marcar assim</button></li>`] : [],
+    ...D.noDoc.length ? [`<li><b>${D.noDoc.length} ${D.noDoc.length === 1 ? "prestador sem CPF/CNPJ" : "prestadores sem CPF/CNPJ"}</b>. A declaração exige o documento de quem recebeu: ${D.noDoc.slice(0, 6).map(x => esc(x.p.name)).join(", ")}${D.noDoc.length > 6 ? "…" : ""}. Abra o prestador abaixo e informe.</li>`] : [],
+    ...D.sus.length ? [`<li><b>${D.sus.length} ${D.sus.length === 1 ? "lançamento parece não dedutível" : "lançamentos parecem não dedutíveis"}</b>: ${[...new Set(D.sus.map(t => irBase(t.description)))].slice(0, 6).map(esc).join(", ")}. Remédios de farmácia, academia, ótica e cursos de idiomas não deduzem. Abra o lançamento e escolha "Não entra no IR".</li>`] : [],
+    ...D.warn.map(w => `<li>${esc(w)}</li>`),
+    ...D.pend.length ? [`<li>${D.pend.length} ${D.pend.length === 1 ? "lançamento marcado ainda está pendente e não entra" : "lançamentos marcados ainda estão pendentes e não entram"} até ser efetivado.</li>`] : []
+  ];
+  const kpi = (l, v, h, cls = "") => `<div class="kpi"><div class="eyebrow">${l}</div><div class="v ${cls}">${money(v)}</div><div class="h">${h}</div></div>`;
+  return head("Imposto de Renda", `Dossiê do ano-calendário ${y}, para a declaração entregue em ${+y + 1}${y === cur ? " · ano em andamento" : ""}`, `<button class="btn" data-act="ir-export">Exportar dossiê (Excel)</button>`) + `
+  ${yearNav}
+  <p class="pj-alert pos">Use o dossiê para <b>conferir</b> os informes de rendimentos dos bancos, empregadores e planos de saúde, e para preencher a declaração. Ele soma só o que está lançado e efetivado no app. Os valores oficiais são os dos informes e recibos.</p>
+  <section class="kpis" aria-label="Resumo do IR">
+    ${kpi("Rendimentos tributáveis", O.tributavel.total, `${O.tributavel.list.length} ${O.tributavel.list.length === 1 ? "fonte" : "fontes"}`)}
+    ${kpi("Isentos e exclusivos", O.isento.total + O.exclusivo.total, `isentos ${money(O.isento.total)} · exclusivos ${money(O.exclusivo.total)}`)}
+    ${kpi("Deduções lançadas", D.ded, `saúde ${money(O.saude.total)} · educação ${money(O.educacao.total)}`, "pos")}
+    ${kpi("Deduções aproveitáveis", D.dedOk, D.dedOk < D.ded ? "depois dos limites de educação e PGBL" : "dentro dos limites", "pos")}
+  </section>
+  ${checks.length ? `<section class="panel"><h2>Pendências para conferir</h2><ul class="ir-checks">${checks.join("")}</ul></section>` : D.any ? `<p class="pj-alert pos">Nenhuma pendência encontrada nos lançamentos de ${y}.</p>` : ""}
+  ${irCatsPanel()}
+  <h2 class="ir-h">Deduções</h2>
+  ${IR_DED.map(k => irSection(D, k)).join("")}
+  <h2 class="ir-h">Rendimentos</h2>
+  ${IR_REND.map(k => irSection(D, k)).join("")}
+  <p class="small muted">Limites usados: educação ${money(IR_EDU_LIM)} por pessoa ao ano e PGBL até 12% dos rendimentos tributáveis. Confira os valores vigentes no programa da Receita Federal. Despesas pagas no cartão entram pela data da compra.</p>`;
+}
+function openIrDoc(k, key){
+  const D = irDossier(S.irYear), p = D.out[k].list.find(x => x.key === key); if (!p) return;
+  openModal({
+    title: `${p.name}`,
+    body: `<p class="small muted" style="margin-bottom:10px">Vale para os ${p.items.length} ${p.items.length === 1 ? "lançamento" : "lançamentos"} deste prestador em ${S.irYear} (${money(p.total)}).</p>
+      ${field(IR[k].group === "ded" ? "CPF ou CNPJ de quem recebeu" : "CNPJ da fonte pagadora", `<input name="doc" id="ird-doc" inputmode="numeric" maxlength="18" value="${esc(irFmtDoc(p.doc))}" placeholder="000.000.000-00 ou 00.000.000/0000-00">`, "Está no recibo, na nota fiscal ou no informe.")}
+      ${IR[k].group === "ded" ? field("Beneficiário", `<input name="who" id="ird-who" maxlength="60" value="${esc(p.who)}" placeholder="Titular">`, "Deixe em branco se for você. Para dependente, escreva o nome.") : ""}`,
+    foot: footSave("Salvar"),
+    onSubmit: fd => {
+      const doc = String(fd.doc || "").trim(); if (doc && !irDocOk(doc)) return "O CPF tem 11 dígitos e o CNPJ, 14.";
+      const now = Date.now();
+      Store.putMany(p.items.map(t => ({col: "transactions", obj: {...t, irpfDoc: doc.replace(/\D/g, ""), irpfWho: IR[k].group === "ded" ? String(fd.who || "").trim() : (t.irpfWho || ""), updatedAt: now}})));
+      toast("Dados do prestador salvos.");
+    }
+  });
+}
+async function irExport(){
+  if (!window.XLSX) return toast("O gerador de Excel não carregou. Verifique a conexão e recarregue a página.");
+  const D = irDossier(S.irYear), X = window.XLSX, r = c => c / 100, O = D.out;
+  const resumo = [[`Dossiê de IRPF · ano-calendário ${D.y}`], ["Gerado pelo Livro-Caixa em " + fdate(todayISO()) + ". Confira com os informes de rendimentos."], [],
+    ["Tipo", "Total lançado", "Prestadores / fontes"], ...Object.keys(IR).map(k => [IR[k].label, r(O[k].total), O[k].list.length]),
+    [], ["Deduções lançadas", r(D.ded)], ["Deduções aproveitáveis (limites)", r(D.dedOk)], [], ["Pendências"],
+    ...D.noDoc.map(x => [`Sem CPF/CNPJ: ${x.p.name} (${IR[x.k].short})`]), ...D.warn.map(w => [w]), ...(D.pend.length ? [[`${D.pend.length} lançamentos marcados ainda pendentes`]] : [])];
+  const prov = [["Tipo", "Prestador / fonte", "CPF/CNPJ", "Beneficiário", "Lançamentos", "Total"], ...Object.keys(IR).flatMap(k => O[k].list.map(p => [IR[k].label, p.name, irFmtDoc(p.doc), p.who || (IR[k].group === "ded" ? "Titular" : ""), p.items.length, r(p.total)]))];
+  const lanc = [["Data", "Tipo", "Descrição", "Prestador / fonte", "CPF/CNPJ", "Beneficiário", "Valor", "Origem"], ...Object.keys(IR).flatMap(k => O[k].list.flatMap(p => p.items.map(t => [t.date.split("-").reverse().join("/"), IR[k].label, t.description, p.name, irFmtDoc(t.irpfDoc), t.irpfWho || "", r(t.kind === "cartao_estorno" ? -t.amount : t.amount), srcLabel(t)])))];
+  const wb = X.utils.book_new();
+  const add = (aoa, name, cols, mcols) => { const ws = X.utils.aoa_to_sheet(aoa); ws["!cols"] = cols.map(w => ({wch: w})); Object.keys(ws).forEach(c => { if (c[0] !== "!" && mcols.includes(c.replace(/\d+/g, "")) && typeof ws[c].v === "number") ws[c].z = "#,##0.00"; }); X.utils.book_append_sheet(wb, ws, name); };
+  add(resumo, "Resumo", [44, 16, 20], ["B"]); add(prov, "Prestadores e fontes", [30, 34, 22, 18, 12, 14], ["F"]); add(lanc, "Lançamentos", [12, 28, 36, 30, 22, 16, 14, 22], ["G"]);
+  const filename = `dossie-irpf-${D.y}.xlsx`;
+  const dl = window.claude && typeof window.claude.use === "function" ? await window.claude.use("downloads") : null;
+  if (dl) { try { await dl.save({filename, data: X.write(wb, {bookType: "xlsx", type: "array"})}); } catch (e) { if (!e || e.code !== "declined") toast("Não foi possível exportar agora."); } return; }
+  try { X.writeFile(wb, filename); } catch { toast("Não foi possível exportar agora."); }
+}
+
 function vImportar(){
   const card = (kind, desc) => { const T = IMP[kind]; return `<section class="panel" style="display:grid;gap:12px;align-content:start">
     <h2>${T.title}</h2><p class="muted">${desc}</p>
@@ -3059,6 +3267,11 @@ document.addEventListener("click", e => {
     case "plan-cat": S.month = S.planMonth; S.f = {kind: "", status: "", cat: id, src: "", q: ""}; location.hash = "lancamentos"; break;
     case "inv-toggle": { const k = `${el.dataset.card}|${el.dataset.key}`; S.invOpen.has(k) ? S.invOpen.delete(k) : S.invOpen.add(k); const l = $("#lanc-list"); if (l) { l.innerHTML = lancList(); const r = l.querySelector(`[data-act="inv-toggle"][data-card="${el.dataset.card}"]`); if (r) r.focus(); } break; }
     case "rep-year": S.repYear = String(+S.repYear + +el.dataset.d); render(); break;
+    case "ir-year": S.irYear = String(Math.min(+todayISO().slice(0, 4), +S.irYear + +el.dataset.d)); render(); break;
+    case "ir-open": S.irYear = el.dataset.y || irYearDefault(); if (S.route !== "irpf") location.hash = "irpf"; else render(); break;
+    case "ir-export": irExport(); break;
+    case "ir-doc": openIrDoc(el.dataset.k, el.dataset.key); break;
+    case "ir-suggest": { const l = L("categories").filter(c => !c.irpf && irSuggest(c)).map(c => ({col: "categories", obj: {...c, irpf: irSuggest(c)}})); if (l.length) { Store.putMany(l); toast(`${l.length} ${l.length === 1 ? "categoria marcada" : "categorias marcadas"} para o IR.`); } break; }
     case "rep-export": repExport(); break;
     case "rep-cat-open": S.month = `${S.repYear}-${S.repPeriod}`; S.f = {kind: "", status: S.repPend ? "" : "efetivada", cat: id, src: "", q: ""}; location.hash = "lancamentos"; break;
     case "pj-tog": { const k = el.dataset.k; S.pj.open.has(k) ? S.pj.open.delete(k) : S.pj.open.add(k); const t = $("#pj-tree"); if (t && S.pjData) { t.innerHTML = pjTree(S.pjData.P); const r = t.querySelector(`[data-k="${k}"]`); if (r) r.focus(); } break; }
@@ -3140,6 +3353,7 @@ document.addEventListener("change", e => {
   if (e.target.id === "rep-period") { S.repPeriod = e.target.value; render(); return; }
   if (e.target.id === "rep-pend") { S.repPend = e.target.checked; render(); return; }
   if (e.target.id === "bk-file") { bkFile(e.target); return; }
+  if (e.target.dataset && e.target.dataset.irCat) { const c = get("categories", e.target.dataset.irCat); if (c) { Store.put("categories", {...c, irpf: e.target.value}); toast(e.target.value ? `${c.name}: ${IR[e.target.value].label}.` : `${c.name} não entra mais no IR.`); } return; }
   if (S.bk && e.target.closest && e.target.closest(".bk, .bk-foot")) {
     const B = S.bk, t = e.target, ds = t.dataset, row = i => B.rows.find(r => r.i === +i);
     if (t.id === "bk-dest") { bkSetDest(t.value); return bkRefresh("bk-dest"); }

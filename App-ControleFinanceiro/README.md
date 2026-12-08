@@ -39,6 +39,18 @@ Aplicativo web de uma página só (HTML + JavaScript, sem dependências) para co
   - Aprende categorias: o que você escolhe vira regra para as próximas importações. O histórico de lançamentos também serve de sugestão, e as regras aparecem e podem ser apagadas em Categorias.
   - Lembra em qual conta ou cartão foi lançado cada banco. Desfazer a importação devolve à situação de pendente os lançamentos que tinham sido baixados.
 - **Planilha modelo**: duas importações por planilha (transações em contas e compras no cartão, com cartão e mês de vencimento da fatura). Cada uma tem um modelo .xlsx para baixar, com uma linha de exemplo e uma aba de instruções, além de prévia antes de gravar, aviso de duplicados e opção de desfazer a importação.
+- **Imposto de Renda (dossiê de IRPF)**: categorias e lançamentos podem ser marcados como dedução ou como rendimento.
+  - **Deduções**: saúde, educação, previdência PGBL e pensão alimentícia judicial.
+  - **Rendimentos**: tributável, isento ou de tributação exclusiva.
+  - **No lançamento**: dá para seguir a categoria, deixar o lançamento fora ou trocar o tipo, e informar o CPF/CNPJ de quem recebeu e o beneficiário (titular ou dependente).
+  - **Dossiê do ano-calendário**: tem totais, prestadores e fontes pagadoras com os seus lançamentos, e deduções aproveitáveis dentro dos limites (educação por pessoa e 12% para PGBL). Pode ser exportado para Excel com as abas Resumo, Prestadores e fontes, e Lançamentos.
+  - **Pendências para conferir**:
+    - categorias que parecem dedutíveis e ainda não foram marcadas;
+    - prestadores sem CPF/CNPJ;
+    - farmácia, academia e curso de idiomas marcados por engano;
+    - limites ultrapassados;
+    - lançamentos marcados que ainda estão pendentes.
+  - **De março a maio**, o Painel avisa que o dossiê do ano anterior está pronto para conferir com os informes de rendimentos.
 - **Campos de valor com máscara**: os dígitos entram pelos centavos (digitar 1234 vira 12,34), sem precisar digitar a vírgula. O teclado numérico abre no celular, um valor colado é reconhecido e o saldo inicial da conta aceita sinal de menos.
 - **Backup** em JSON (copiar e importar).
 
