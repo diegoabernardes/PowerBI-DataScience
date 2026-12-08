@@ -39,6 +39,7 @@ Aplicativo web de uma página só (HTML + JavaScript, sem dependências) para co
   - Aprende categorias: o que você escolhe vira regra para as próximas importações. O histórico de lançamentos também serve de sugestão, e as regras aparecem e podem ser apagadas em Categorias.
   - Lembra em qual conta ou cartão foi lançado cada banco. Desfazer a importação devolve à situação de pendente os lançamentos que tinham sido baixados.
 - **Planilha modelo**: duas importações por planilha (transações em contas e compras no cartão, com cartão e mês de vencimento da fatura). Cada uma tem um modelo .xlsx para baixar, com uma linha de exemplo e uma aba de instruções, além de prévia antes de gravar, aviso de duplicados e opção de desfazer a importação.
+- **Campos de valor com máscara**: os dígitos entram pelos centavos (digitar 1234 vira 12,34), sem precisar digitar a vírgula. O teclado numérico abre no celular, um valor colado é reconhecido e o saldo inicial da conta aceita sinal de menos.
 - **Backup** em JSON (copiar e importar).
 
 ## Como usar

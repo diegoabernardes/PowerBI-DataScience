@@ -1375,7 +1375,7 @@ function openSim(s){
     const isIn = dd.dir === "in";
     return `${radios("dir", [["out", "Gasto"], ["in", "Entrada"]], dd.dir)}
     ${field("Descrição", `<input name="desc" id="sm-desc" value="${esc(dd.desc)}" maxlength="80" required placeholder="${isIn ? "Ex.: 13º salário" : "Ex.: TV nova"}">`)}
-    <div class="frow">${field("Valor total (R$)", `<input name="amount" id="sm-amount" inputmode="decimal" class="num" value="${dd.amount ? centsToInput(dd.amount) : ""}" placeholder="0,00" required>`)}${field(isIn ? "Data" : "Data da compra", `<input type="date" name="date" id="sm-date" value="${esc(dd.date)}" required>`)}</div>
+    <div class="frow">${field("Valor total (R$)", `<input name="amount" id="sm-amount" inputmode="numeric" data-money class="num" value="${dd.amount ? centsToInput(dd.amount) : ""}" placeholder="0,00" required>`)}${field(isIn ? "Data" : "Data da compra", `<input type="date" name="date" id="sm-date" value="${esc(dd.date)}" required>`)}</div>
     <div class="frow">${field(isIn ? "Entra na conta" : "Pagar com", `<select name="src" id="sm-src"><optgroup label="Contas">${accs.map(a => `<option value="a:${esc(a.id)}" ${dd.src === `a:${a.id}` ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</optgroup>${isIn || !cards.length ? "" : `<optgroup label="Cartões">${cards.map(c => `<option value="c:${esc(c.id)}" ${dd.src === `c:${c.id}` ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</optgroup>`}</select>`, isIn ? "" : "No cartão, cada parcela sai da conta no vencimento da fatura.")}
       ${field("Parcelas", `<select name="n" id="sm-n">${Array.from({length: 24}, (_, i) => `<option value="${i + 1}" ${+dd.n === i + 1 ? "selected" : ""}>${i === 0 ? "À vista" : `${i + 1}x`}</option>`).join("")}</select>`, isIn ? "Entradas em parcelas mensais." : "")}</div>`;
   };
@@ -1466,9 +1466,9 @@ function openGoal(g){
   openModal({
     title: g ? "Editar meta" : "Nova meta",
     body: `${field("Nome", `<input name="name" id="gl-name" value="${esc(g?.name)}" required maxlength="60" placeholder="Ex.: Reserva de emergência">`)}
-      <div class="frow">${field("Valor da meta (R$)", `<input name="target" id="gl-target" inputmode="decimal" class="num" value="${g ? centsToInput(g.target) : ""}" placeholder="0,00" required>`)}${field("Prazo", `<input type="month" name="deadline" id="gl-deadline" value="${esc(g?.deadline || addMonthsKey(cur, 12))}" min="${cur}">`, "Mês em que quer chegar lá.")}</div>
+      <div class="frow">${field("Valor da meta (R$)", `<input name="target" id="gl-target" inputmode="numeric" data-money class="num" value="${g ? centsToInput(g.target) : ""}" placeholder="0,00" required>`)}${field("Prazo", `<input type="month" name="deadline" id="gl-deadline" value="${esc(g?.deadline || addMonthsKey(cur, 12))}" min="${cur}">`, "Mês em que quer chegar lá.")}</div>
       ${field("Onde o dinheiro fica", `<select name="accountId" id="gl-acc">${opts(L("accounts"), g?.accountId, "Não vincular: eu informo quanto guardei")}</select>`, "Vinculada a uma conta, a meta acompanha o saldo dela.")}
-      ${field("Já guardado (R$)", `<input name="saved" id="gl-saved" inputmode="decimal" class="num" value="${g ? centsToInput(g.saved || 0) : ""}" placeholder="0,00">`, "Só para metas não vinculadas a uma conta.")}
+      ${field("Já guardado (R$)", `<input name="saved" id="gl-saved" inputmode="numeric" data-money class="num" value="${g ? centsToInput(g.saved || 0) : ""}" placeholder="0,00">`, "Só para metas não vinculadas a uma conta.")}
       ${field("Cor", swatches(g?.color))}`,
     foot: footSave("Salvar", g ? `<button type="button" class="btn danger spacer" data-act="del-goal" data-id="${g.id}">Excluir</button>` : ""),
     onSubmit: fd => {
@@ -1493,7 +1493,7 @@ function openGoalAdd(g){
   openModal({
     title: `Guardar em ${g.name}`,
     body: `${radios("op", [["add", "Guardar"], ["sub", "Retirar"]], "add")}
-      ${field("Valor (R$)", `<input name="amount" id="ga-amount" inputmode="decimal" class="num" value="${i.monthly ? centsToInput(i.monthly) : ""}" required>`, `Guardado hoje: ${money(i.prog)} de ${money(g.target)}.`)}`,
+      ${field("Valor (R$)", `<input name="amount" id="ga-amount" inputmode="numeric" data-money class="num" value="${i.monthly ? centsToInput(i.monthly) : ""}" required>`, `Guardado hoje: ${money(i.prog)} de ${money(g.target)}.`)}`,
     foot: footSave("Salvar"),
     onSubmit: fd => {
       const v = parseMoney(fd.amount); if (!(v > 0)) return "Informe um valor maior que zero.";
@@ -1637,7 +1637,7 @@ function openPlanEdit(m, preset){
   const lastReal = new Map(monthBalance(prev, true).exp.map(([id, e]) => [id, e.total]));
   const body = () => `<p class="small muted">Deixe em branco as categorias que não quer acompanhar. Abaixo de cada campo aparece quanto foi gasto em ${MES[+prev.slice(5,7)-1]} e a média dos últimos 3 meses.</p>
     <div class="plan-edit">${cats.map(c => `<label class="field"><span><i class="dot" style="background:${esc(c.color)};display:inline-block;margin-right:6px"></i>${esc(c.name)}</span>
-      <input name="b_${esc(c.id)}" id="pe-${esc(c.id)}" inputmode="decimal" class="num" placeholder="0,00" value="${items[c.id] ? centsToInput(items[c.id]) : ""}">
+      <input name="b_${esc(c.id)}" id="pe-${esc(c.id)}" inputmode="numeric" data-money class="num" placeholder="0,00" value="${items[c.id] ? centsToInput(items[c.id]) : ""}">
       <small class="hint">${MES[+prev.slice(5,7)-1].slice(0,3)}: ${money(lastReal.get(c.id) || 0)} · média: ${money(catAverage(c.id, m))}</small></label>`).join("")}</div>
     <div class="rowline"><span>Total planejado</span><strong class="num" id="pe-total">${money(sum(Object.values(items), v => v))}</strong></div>`;
   openModal({
@@ -1987,7 +1987,7 @@ function txBody(d, editing){
     else h += `<input type="hidden" name="cardKind" value="${d.cardKind}">`;
   }
   h += field("Descrição", `<input name="description" id="tx-desc" value="${esc(d.description)}" maxlength="120" required placeholder="${d.kind === "receita" ? "Ex.: Salário" : d.kind === "cartao" ? "Ex.: Supermercado" : "Ex.: Conta de luz"}">`);
-  h += `<div class="frow">${field("Valor (R$)", `<input name="amount" id="tx-amount" inputmode="decimal" value="${esc(d.amount)}" placeholder="0,00" required class="num">`, d.kind === "cartao" && d.cardKind === "cartao_despesa" && !editing && +d.installments > 1 ? "Valor total da compra; será dividido nas parcelas." : "")}`;
+  h += `<div class="frow">${field("Valor (R$)", `<input name="amount" id="tx-amount" inputmode="numeric" data-money value="${esc(d.amount)}" placeholder="0,00" required class="num">`, d.kind === "cartao" && d.cardKind === "cartao_despesa" && !editing && +d.installments > 1 ? "Valor total da compra; será dividido nas parcelas." : "")}`;
   if (d.kind === "cartao") {
     h += field(d.cardKind === "cartao_estorno" ? "Data do estorno" : "Data da compra", `<input type="date" name="date" id="tx-date" value="${esc(d.date)}" required>`) + `</div>`;
     if (!cards.length) h += `<p class="banner">Cadastre um cartão primeiro. <button type="button" class="linkbtn" data-act="new-card">Cadastrar cartão</button></p>`;
@@ -2093,7 +2093,7 @@ function openSettle(t){
   openModal({
     title: t.kind === "receita" ? "Confirmar recebimento" : t.kind === "transferencia" ? "Efetivar transferência" : "Confirmar pagamento",
     body: `<p><strong>${esc(t.description)}</strong><br><span class="small muted">Previsto para ${fdate(t.date)} · ${money(t.amount)}</span></p>
-      <div class="frow">${field("Data efetiva", `<input type="date" name="date" id="st-date" value="${todayISO()}" required>`)}${field("Valor (R$)", `<input name="amount" id="st-amount" inputmode="decimal" class="num" value="${centsToInput(t.amount)}">`, "Ajuste se houve juros ou desconto.")}</div>
+      <div class="frow">${field("Data efetiva", `<input type="date" name="date" id="st-date" value="${todayISO()}" required>`)}${field("Valor (R$)", `<input name="amount" id="st-amount" inputmode="numeric" data-money class="num" value="${centsToInput(t.amount)}">`, "Ajuste se houve juros ou desconto.")}</div>
       ${t.kind === "transferencia" ? "" : field("Conta", `<select name="accountId" id="st-acc">${opts(accs, t.accountId)}</select>`)}`,
     foot: footSave(t.kind === "receita" ? "Confirmar recebimento" : "Confirmar"),
     onSubmit: fd => {
@@ -2112,7 +2112,7 @@ function openPayInvoice(card, key){
   openModal({
     title: `Pagar fatura ${card.name}`,
     body: `<p>Fatura de <strong>${fmonthLong(key)}</strong> · vence em ${fdate(s.due)}<br><span class="small muted">Total ${money(s.total)} · pago ${money(s.paid)}${s.scheduled ? ` · agendado ${money(s.scheduled)}` : ""}</span></p>
-      <div class="frow">${field("Valor (R$)", `<input name="amount" id="pi-amount" inputmode="decimal" class="num" value="${centsToInput(def)}">`, "Pode ser parcial.")}${field("Data", `<input type="date" name="date" id="pi-date" value="${s.due > today ? s.due : today}">`)}</div>
+      <div class="frow">${field("Valor (R$)", `<input name="amount" id="pi-amount" inputmode="numeric" data-money class="num" value="${centsToInput(def)}">`, "Pode ser parcial.")}${field("Data", `<input type="date" name="date" id="pi-date" value="${s.due > today ? s.due : today}">`)}</div>
       ${field("Debitar da conta", `<select name="accountId" id="pi-acc">${opts(L("accounts"), card.payAccountId || L("accounts")[0]?.id)}</select>`)}
       ${field("Situação", radios("status", [["efetivada", "Paga agora"], ["pendente", "Agendar (a pagar)"]], s.due > today ? "pendente" : "efetivada"), "Agendado entra em contas a pagar e só sai do saldo quando efetivado.")}`,
     foot: footSave("Registrar pagamento"),
@@ -2131,7 +2131,7 @@ function openAccount(a){
     title: a ? "Editar conta" : "Nova conta bancária",
     body: `${field("Nome", `<input name="name" id="ac-name" value="${esc(a?.name)}" required maxlength="60" placeholder="Ex.: Conta corrente">`)}
       <div class="frow">${field("Banco", `<input name="bank" id="ac-bank" value="${esc(a?.bank)}" maxlength="60" placeholder="Ex.: Banco do Brasil">`)}${field("Tipo", `<select name="type" id="ac-type">${["Conta corrente", "Poupança", "Investimento", "Carteira", "Outra"].map(t => `<option ${a?.type === t ? "selected" : ""}>${t}</option>`).join("")}</select>`)}</div>
-      ${field("Saldo inicial (R$)", `<input name="initial" id="ac-initial" inputmode="decimal" class="num" value="${a ? centsToInput(a.initial) : ""}" placeholder="0,00">`, "Saldo da conta antes do primeiro lançamento. Use sinal de menos se estiver negativo.")}
+      ${field("Saldo inicial (R$)", `<input name="initial" id="ac-initial" inputmode="decimal" data-money data-neg class="num" value="${a ? centsToInput(a.initial) : ""}" placeholder="0,00">`, "Saldo da conta antes do primeiro lançamento. Use sinal de menos se estiver negativo.")}
       ${field("Cor", swatches(a?.color))}`,
     foot: footSave("Salvar", a ? `<button type="button" class="btn danger spacer" data-act="del-account" data-id="${a.id}">Excluir</button>` : ""),
     onSubmit: fd => {
@@ -2147,7 +2147,7 @@ function openCard(c){
   openModal({
     title: c ? "Editar cartão" : "Novo cartão de crédito",
     body: `${field("Nome", `<input name="name" id="cc-name" value="${esc(c?.name)}" required maxlength="60" placeholder="Ex.: Visa Platinum">`)}
-      ${field("Limite (R$)", `<input name="limit" id="cc-limit" inputmode="decimal" class="num" value="${c ? centsToInput(c.limit) : ""}" placeholder="0,00">`)}
+      ${field("Limite (R$)", `<input name="limit" id="cc-limit" inputmode="numeric" data-money class="num" value="${c ? centsToInput(c.limit) : ""}" placeholder="0,00">`)}
       <div class="frow">${field("Dia do fechamento", `<select name="closingDay" id="cc-close">${days(c?.closingDay ?? 3)}</select>`, "Compras a partir deste dia vão para a fatura seguinte.")}${field("Dia do vencimento", `<select name="dueDay" id="cc-due">${days(c?.dueDay ?? 10)}</select>`)}</div>
       ${field("Conta para pagar a fatura", `<select name="payAccountId" id="cc-acc">${opts(L("accounts"), c?.payAccountId, "Escolher na hora")}</select>`)}
       ${field("Cor", swatches(c?.color))}`,
@@ -3113,7 +3113,21 @@ document.addEventListener("keydown", e => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"][data-act]')) { e.preventDefault(); e.target.click(); }
 });
 function planTotal(){ const t = $("#pe-total"); if (!t) return; let c = 0; form.querySelectorAll('input[name^="b_"]').forEach(i => { const v = parseMoney(i.value); if (v > 0) c += v; }); t.textContent = money(c); }
+// máscara de dinheiro da direita para a esquerda: os dígitos entram pelos centavos (1 → 0,01; 1234 → 12,34), sem digitar vírgula.
+// Campos com data-neg aceitam "-" (digitar "-" de novo volta a positivo). Texto colado é lido como valor (ex.: "1.234,5" ou "1234.50").
+function maskMoney(el, e){
+  const raw = el.value, neg = el.hasAttribute("data-neg") && (raw.match(/-/g) || []).length % 2 === 1;
+  let c;
+  if (e && e.inputType === "insertFromPaste") { const v = parseMoney(raw.replace(/-/g, "")); c = Number.isFinite(v) ? v : 0; }
+  else c = +(raw.replace(/\D/g, "").replace(/^0+/, "").slice(0, 12) || 0);
+  el.value = c ? (neg ? "-" : "") + centsToInput(c) : (neg ? "-" : "");
+  const end = el.value.length; try { el.setSelectionRange(end, end); } catch {}
+}
+// ao entrar num campo de dinheiro preenchido, seleciona tudo para o novo valor substituir o antigo (o mouseup do clique não desfaz a seleção)
+document.addEventListener("focusin", e => { const el = e.target; if (el.matches && el.matches("input[data-money]") && el.value) { el._msel = true; setTimeout(() => { if (document.activeElement === el) el.select(); }, 0); } });
+document.addEventListener("mouseup", e => { const el = e.target; if (el && el._msel) { el._msel = false; e.preventDefault(); el.select(); } });
 document.addEventListener("input", e => {
+  if (e.target.matches && e.target.matches("input[data-money]")) maskMoney(e.target, e);
   if (e.target.name && e.target.name.startsWith("b_")) planTotal();
   if (e.target.id === "f-q") { S.f.q = e.target.value; const l = $("#lanc-list"); if (l) l.innerHTML = lancList(); }
 });
