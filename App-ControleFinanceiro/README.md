@@ -38,6 +38,16 @@ Aplicativo web de uma página só (HTML + JavaScript, sem dependências) para co
   - Na fatura do cartão, separa compras e estornos, ignora a linha de pagamento (que entra pelo extrato da conta) e reconhece "Parcela 3/10", criando as parcelas futuras nas faturas seguintes.
   - Aprende categorias: o que você escolhe vira regra para as próximas importações. O histórico de lançamentos também serve de sugestão, e as regras aparecem e podem ser apagadas em Categorias.
   - Lembra em qual conta ou cartão foi lançado cada banco. Desfazer a importação devolve à situação de pendente os lançamentos que tinham sido baixados.
+- **Fatura ou extrato em PDF**: para bancos que só oferecem PDF.
+  - O app lê o texto do arquivo e monta as linhas com data, descrição e valor.
+  - Deduz o ano pela data da fatura e separa a coluna de saldo do extrato.
+  - O resultado passa pela mesma revisão dos outros extratos (parcelas, estornos, pagamento da fatura, conciliação e colunas ajustáveis).
+  - PDF com senha é aberto com a senha informada na hora, que não é guardada. PDF escaneado (imagem) é avisado.
+  - O pdf.js (cdnjs) só é carregado quando um PDF é escolhido.
+- **Captura rápida** (Painel e Lançamentos): um lançamento por linha, digitado ou falado, como "120 posto shell no cartão nubank", "recebi 1500 freela ontem", "notebook 3600 em 10x no cartão", "aluguel 2100 dia 10 pendente" ou "transferi 500 para poupança".
+  - O app reconhece valor, data (hoje, ontem, "dia 10", 10/12), conta ou cartão pelo nome, parcelas, situação, transferência, estorno e categoria (pelas regras aprendidas, pelo histórico e pelo nome).
+  - Mostra a prévia antes de lançar e permite colar várias linhas de uma vez.
+  - A voz usa o ditado do Claude, ou o reconhecimento de voz do navegador quando estiver disponível.
 - **Planilha modelo**: duas importações por planilha (transações em contas e compras no cartão, com cartão e mês de vencimento da fatura). Cada uma tem um modelo .xlsx para baixar, com uma linha de exemplo e uma aba de instruções, além de prévia antes de gravar, aviso de duplicados e opção de desfazer a importação.
 - **Imposto de Renda (dossiê de IRPF)**: categorias e lançamentos podem ser marcados como dedução ou como rendimento.
   - **Deduções**: saúde, educação, previdência PGBL e pensão alimentícia judicial.

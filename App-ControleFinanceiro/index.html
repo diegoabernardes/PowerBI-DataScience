@@ -463,6 +463,15 @@ dialog form{display:flex;flex-direction:column;max-height:calc(100vh - 34px)}
 .ir-cat select{min-width:0;width:100%}
 .ir-chip{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
 @media (max-width:760px){ .ir-cat-list{grid-template-columns:1fr} .ir-cat{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)} .ir-items{padding-left:8px} }
+/* captura rápida */
+.qc-tools{display:flex;align-items:center;gap:10px;min-height:32px;margin:-4px 0 6px}
+.qc-mic.on{color:var(--neg);border-color:var(--neg)}
+.qc-prev{display:grid;gap:2px}
+.qc-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 2px;border-top:1px solid var(--line)}
+.qc-row.bad .qc-main b{color:var(--muted)}
+.qc-main{display:grid;gap:1px;min-width:0}
+.qc-main b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qc-warn{color:var(--warn)}
 /* importação de extratos */
 .imp-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .imp-opt{display:grid;gap:3px;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);font:inherit;color:inherit;cursor:pointer;min-width:0}
@@ -842,7 +851,7 @@ function vPainel(){
   const m = today.slice(0,7);
   const cats = spendByCategory(m); const maxC = cats.length ? cats[0][1] : 1; const totC = sum(cats, c => c[1]);
   const PJ = accs.length ? projection({h: 90, accId: "", sims: false}) : null;
-  return head("Painel", `Hoje, ${fdate(today)}`) + `
+  return head("Painel", `Hoje, ${fdate(today)}`, `<button class="btn" data-act="quick">⚡ Captura rápida</button>`) + `
   ${PJ && PJ.neg ? `<p class="pj-alert neg"><b>Atenção:</b> pelo previsto, seu saldo fica negativo em <b>${dow(PJ.neg.date)}, ${fdate(PJ.neg.date)}</b> e chega a ${money(PJ.min.close)} em ${fdate(PJ.min.date)}. <button class="linkbtn" data-act="nav" data-r="fluxo">Ver saldo dia a dia</button></p>` : ""}
   ${(() => { const mo = +today.slice(5, 7), y = String(+today.slice(0, 4) - 1); return mo >= 3 && mo <= 5 && L("categories").some(c => c.irpf) ? `<p class="banner">Época da declaração: o <b>dossiê de IRPF ${y}</b> está pronto para conferir com os informes de rendimentos. <button class="linkbtn" data-act="ir-open" data-y="${y}">Abrir dossiê</button></p>` : ""; })()}
   ${late.length ? `<p class="banner">${late.length} ${late.length === 1 ? "conta vencida" : "contas vencidas"} somando ${money(sum(late, i => i.amount))}. <button class="linkbtn" data-act="nav" data-r="agenda">Ver agenda</button></p>` : ""}
@@ -1006,7 +1015,7 @@ function lancList(){
 function vLancamentos(){
   const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`;
   const f = S.f;
-  return head("Lançamentos", "Todas as movimentações do mês, de contas e cartões", `<button class="btn" data-act="go-planilha">Importar do Excel</button>${btnNew}`) + `
+  return head("Lançamentos", "Todas as movimentações do mês, de contas e cartões", `<button class="btn" data-act="go-planilha">Importar do Excel</button><button class="btn" data-act="quick">⚡ Captura rápida</button>${btnNew}`) + `
   <section class="panel">
     <div class="panel-h">${monthNav(S.month, "month")}<div class="seg view-seg" role="radiogroup" aria-label="Visualização"><label><input type="radio" name="lanc-view" value="detalhado" ${S.lancView !== "fatura" ? "checked" : ""}><span>Detalhado</span></label><label><input type="radio" name="lanc-view" value="fatura" ${S.lancView === "fatura" ? "checked" : ""}><span>Por fatura</span></label></div></div>
     <div class="filters" style="margin-bottom:10px">
@@ -1961,7 +1970,7 @@ form.addEventListener("submit", e => {
   if (typeof r === "string") showErr(r); else if (r !== false) closeModal();
 });
 form.addEventListener("change", e => { if (M && M.onChange) M.onChange(e); });
-dlg.addEventListener("close", () => { M = null; });
+dlg.addEventListener("close", () => { M = null; qcStop(); });
 const footSave = (label = "Salvar", extra = "") => `${extra}<button type="button" class="btn" data-act="close">Cancelar</button><button type="submit" class="btn primary">${label}</button>`;
 function confirmFoot(msg, act, label = "Excluir", extraBtn = ""){
   $("#dlg-foot").innerHTML = `<div class="confirm"><p>${msg}</p><button type="button" class="btn" data-act="cancel-confirm">Voltar</button>${extraBtn}<button type="button" class="btn danger solid" data-act="${act}">${label}</button></div>`;
@@ -2763,6 +2772,7 @@ function bkFile(input){
   const name = file.name || "arquivo", ext = (name.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || "";
   const r = new FileReader();
   r.onload = () => {
+    if (ext === "pdf" || /^%PDF/.test(new TextDecoder("latin1").decode(new Uint8Array(r.result, 0, Math.min(5, r.result.byteLength))))) { bkPdf(file, r.result); return; }
     try {
       let B = {fileName: name, filter: "todos", sign: 1, signSet: false, futures: true, showCols: false};
       if (ext === "xls" || ext === "xlsx") {
@@ -3138,6 +3148,277 @@ async function irExport(){
   try { X.writeFile(wb, filename); } catch { toast("Não foi possível exportar agora."); }
 }
 
+/* ---------- leitura de fatura e extrato em PDF ---------- */
+// pdf.js (cdnjs) é carregado só quando um PDF é escolhido. O script do worker roda na própria página (pdfjsWorker),
+// então não precisa de Worker de outra origem. O texto é remontado em linhas pela posição na página e vira uma
+// tabela Data | Descrição | Valor que passa pela mesma revisão dos extratos (colunas ajustáveis, conciliação, parcelas).
+const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+let pdfLoading = null;
+function pdfLib(){
+  if (window.pdfjsLib && window.pdfjsWorker) return Promise.resolve(window.pdfjsLib);
+  if (pdfLoading) return pdfLoading;
+  const add = src => new Promise((ok, bad) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+  pdfLoading = add(PDFJS + "pdf.min.js").then(() => add(PDFJS + "pdf.worker.min.js")).then(() => window.pdfjsLib).catch(e => { pdfLoading = null; throw e; });
+  return pdfLoading;
+}
+async function pdfLines(buf, password){
+  const lib = await pdfLib();
+  const doc = await lib.getDocument({data: new Uint8Array(buf).slice(), password: password || undefined, isEvalSupported: false}).promise; // cópia: o pdf.js pode transferir o buffer e a senha errada pede nova tentativa
+  const lines = [];
+  for (let p = 1; p <= doc.numPages; p++) {
+    const tc = await (await doc.getPage(p)).getTextContent();
+    const rows = [];
+    for (const it of tc.items) {
+      const str = (it.str || "").replace(/\s+/g, " "); if (!str.trim()) continue;
+      const x = it.transform[4], y = it.transform[5];
+      let row = rows.find(r => Math.abs(r.y - y) <= 2.5);
+      if (!row) rows.push(row = {y, parts: []});
+      row.parts.push({x, w: it.width || 0, str});
+    }
+    rows.sort((a, b) => b.y - a.y);
+    for (const r of rows) {
+      r.parts.sort((a, b) => a.x - b.x);
+      let s = "", end = null;
+      for (const q of r.parts) { s += (end != null && q.x - end > 1.5 && !s.endsWith(" ") ? " " : "") + q.str; end = q.x + q.w; }
+      if (s.trim()) lines.push(s.replace(/\s+/g, " ").trim());
+    }
+  }
+  return lines;
+}
+const PDF_MONEY = /(?:^|\s)(-\s?)?(?:R\$\s?)?(-\s?)?(\d{1,3}(?:\.\d{3})*,\d{2})(\s?[DC](?=\s|$)|\s?-(?=\s|$))?(?=\s|$)/g;
+const PDF_DATE = /^(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?(?=\s)|^(\d{1,2})\s?(?:de\s)?(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?(?:\s?(?:de\s)?(\d{4}))?(?=\s)/i;
+// transforma linhas de texto em linhas Data | Descrição | Valor (| Saldo), com o ano deduzido pela data da fatura/extrato
+function pdfTable(lines){
+  const full = [...lines.join(" ").matchAll(/\b(\d{2})\/(\d{2})\/(\d{4})\b/g)].map(m => `${m[3]}-${m[2]}-${m[1]}`).filter(d => d.slice(5, 7) >= "01" && d.slice(5, 7) <= "12").sort();
+  const ref = full.length ? full[full.length - 1] : todayISO();
+  const cand = [];
+  for (const ln of lines) {
+    const dm = ln.match(PDF_DATE); if (!dm) continue;
+    let d, m, y;
+    if (dm[1]) { d = +dm[1]; m = +dm[2]; y = dm[3] ? (dm[3].length === 2 ? 2000 + +dm[3] : +dm[3]) : null; }
+    else { d = +dm[4]; m = MES.findIndex(x => norm(x).startsWith(norm(dm[5]))) + 1; y = dm[6] ? +dm[6] : null; }
+    if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) continue;
+    if (!y) { y = +ref.slice(0, 4); if (`${y}-${pad(m)}-${pad(d)}` > addDays(ref, 31)) y--; }
+    if (d > lastDay(y, m)) continue;
+    const rest = ln.slice(dm[0].length).trim();
+    const ms = [...(" " + rest).matchAll(PDF_MONEY)];
+    if (!ms.length) continue;
+    const vals = ms.map(x => { const neg = !!(x[1] || x[2]) || /-/.test(x[4] || ""), dc = (x[4] || "").trim().toUpperCase(); let c = bkAmount(x[3]); if (neg) c = -c; if (dc === "D") c = -Math.abs(c); else if (dc === "C") c = Math.abs(c); return c; });
+    const desc = (" " + rest).slice(0, ms[0].index).replace(/\s+/g, " ").trim().replace(/[\s·|-]+$/, "");
+    if (!desc) continue;
+    cand.push({date: `${y}-${pad(m)}-${pad(d)}`, desc, vals});
+  }
+  // coluna de saldo: duas quantias na linha e o saldo anterior + valor = saldo atual na maioria das linhas
+  let pairs = 0, hit = 0, prev = null;
+  for (const c of cand) { if (c.vals.length >= 2) { const a = c.vals[c.vals.length - 2], s = c.vals[c.vals.length - 1]; if (prev != null) { pairs++; if (Math.abs(prev + a - s) <= 1) hit++; } prev = s; } }
+  const saldo = pairs >= 2 && hit / pairs >= 0.5;
+  const rows = [["Data", "Descrição", "Valor"]];
+  for (const c of cand) {
+    const v = saldo && c.vals.length >= 2 ? c.vals[c.vals.length - 2] : c.vals[c.vals.length - 1];
+    rows.push([c.date.split("-").reverse().join("/"), c.desc, (v < 0 ? "-" : "") + centsToInput(Math.abs(v))]);
+  }
+  return {rows, saldo, ref};
+}
+async function bkPdf(file, buf, password){
+  let lines;
+  try { lines = await pdfLines(buf, password); }
+  catch (e) {
+    if (e && e.name === "PasswordException") return pdfAskPassword(file, buf, e.code === 2);
+    if (!window.pdfjsLib) return toast("O leitor de PDF não carregou. Verifique a conexão e tente de novo.");
+    return toast("Não consegui abrir este PDF. Se puder, baixe a fatura em OFX ou CSV.");
+  }
+  if (!lines.length) return toast("Este PDF não tem texto para ler (parece uma imagem escaneada). Baixe a fatura em PDF pelo app ou internet banking, ou em OFX/CSV.");
+  const T = pdfTable(lines), text = lines.slice(0, 80).join(" ");
+  const table = {rows: T.rows, ...bkTableDetect(T.rows)};
+  const B = {fileName: file.name || "arquivo.pdf", filter: "todos", sign: 1, signSet: false, futures: true, showCols: false, source: "PDF", table, bank: bkBankFrom(file.name) || bkBankFrom(text), cc: /fatura|cartao de credito|pagamento minimo|limite (total|disponivel)|vencimento da fatura/.test(norm(text))};
+  B.items = bkExtract(table);
+  if (!B.items.length) return toast("Não reconheci lançamentos neste PDF. Ele precisa ter linhas com data, descrição e valor. Se puder, baixe em OFX ou CSV.");
+  S.bk = B;
+  bkSetDest(bkDefaultDest(B.bank, B.cc));
+  if (S.route !== "importar") location.hash = "importar"; else render();
+  window.scrollTo(0, 0);
+}
+function pdfAskPassword(file, buf, wrong){
+  openModal({
+    title: "PDF protegido por senha",
+    body: `<p class="small muted" style="margin-bottom:10px">${wrong ? "<b>Senha incorreta.</b> " : ""}Muitos bancos protegem a fatura com uma senha, geralmente os primeiros dígitos do CPF. A senha é usada só para abrir o arquivo neste aparelho e não é guardada.</p>
+      ${field("Senha do PDF", `<input type="password" name="pw" id="pdf-pw" autocomplete="off" required>`)}`,
+    foot: footSave("Abrir PDF"),
+    onSubmit: fd => { const pw = fd.pw; setTimeout(() => bkPdf(file, buf, pw), 0); }
+  });
+}
+
+/* ---------- captura rápida (texto curto ou voz) ---------- */
+// "120 posto shell no cartão nubank", "recebi 1500 freela ontem", "uber 23,40", "aluguel 2100 dia 10 pendente".
+// Cada linha vira um lançamento: valor, data, conta ou cartão, parcelas, situação e categoria (regras aprendidas e nomes).
+const QC_CONN = new Set("no na nos nas em de do da dos das com pelo pela pro pra para e o a os as um uma via".split(" "));
+const QC_GEN = new Set("cartao cartoes credito conta banco corrente poupanca digital card exemplo".split(" "));
+const QC_HINTS = [[/posto|gasolina|combust|etanol|uber|99pop|taxi|onibus|metro|estaciona|pedagio/, "transporte"], [/mercado|supermerc|atacad|hortifruti|acougue/, "mercado"], [/ifood|restaurante|lanche|padaria|almoco|jantar|pizza|cafe|bar\b|hamburg/, "alimentacao"], [/farmacia|drogaria|remedio|medic|dentista|consulta|exame/, "saude"], [/netflix|spotify|assinatura|prime|disney|youtube/, "assinatura"], [/cinema|show|viagem|passeio|lazer/, "lazer"], [/luz|energia|agua|internet|gas\b|telefone|celular/, "contas de consumo"], [/aluguel|condominio|iptu/, "moradia"]];
+function qcParse(line){
+  const raw = String(line || "").trim(); if (!raw) return null;
+  const T = raw.split(/\s+/).map(o => ({o, n: norm(o).replace(/^[("']+|[)"'.,;:!?]+$/g, ""), used: false}));
+  const today = todayISO(), cards = L("cards"), accs = L("accounts");
+  const r = {raw, amount: 0, date: today, inst: 1, status: "", kind: "", cardId: "", accountId: "", warn: []};
+  const use = (...is) => is.forEach(i => { if (T[i]) T[i].used = true; });
+  // parcelas: "3x", "3 x", "em 3 vezes", "10 parcelas"
+  T.forEach((t, i) => {
+    let m;
+    if ((m = t.n.match(/^(\d{1,2})x$/))) { r.inst = +m[1]; use(i); if (T[i - 1] && T[i - 1].n === "em") use(i - 1); }
+    else if (/^\d{1,2}$/.test(t.n) && T[i + 1] && /^(x|vezes|parcelas?)$/.test(T[i + 1].n)) { r.inst = +t.n; use(i, i + 1); if (T[i - 1] && /^(em|parcelado|parcelada)$/.test(T[i - 1].n)) use(i - 1); }
+  });
+  // datas: hoje, ontem, anteontem, amanhã, "dia 10", "10/12", "10/12/2026"
+  T.forEach((t, i) => {
+    if (t.used) return; let m;
+    if (t.n === "hoje") { r.date = today; use(i); }
+    else if (t.n === "ontem") { r.date = addDays(today, -1); use(i); }
+    else if (t.n === "anteontem") { r.date = addDays(today, -2); use(i); }
+    else if (t.n === "amanha") { r.date = addDays(today, 1); use(i); }
+    else if (t.n === "dia" && T[i + 1] && /^\d{1,2}$/.test(T[i + 1].n) && +T[i + 1].n >= 1 && +T[i + 1].n <= 31) {
+      const d = +T[i + 1].n; let k = today.slice(0, 7); if (d > lastDay(+k.slice(0, 4), +k.slice(5, 7))) k = addMonthsKey(k, 1);
+      r.date = `${k}-${pad(d)}`; use(i, i + 1); if (T[i - 1] && /^(no|em|vence|vencimento)$/.test(T[i - 1].n)) use(i - 1);
+    } else if ((m = t.n.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/))) {
+      const d = +m[1], mo = +m[2], y = m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : +today.slice(0, 4);
+      if (mo >= 1 && mo <= 12 && d >= 1 && d <= lastDay(y, mo)) { r.date = `${y}-${pad(mo)}-${pad(d)}`; use(i); }
+    }
+  });
+  // valor: "120", "45,90", "1.234,56", "R$ 30", "2 mil", "12.5". Primeiro os que têm centavos ou R$, depois qualquer número
+  for (const pass of [1, 2]) for (let i = 0; i < T.length && !r.amount; i++) {
+    const t = T[i]; if (t.used) continue;
+    let s = t.n.replace(/^r\$/, "");
+    if (!s) continue;
+    if (!/^\d{1,3}(\.\d{3})+(,\d{1,2})?$|^\d+(,\d{1,2})?$|^\d+\.\d{1,2}$/.test(s)) continue;
+    if (pass === 1 && !/[,.]\d{1,2}$/.test(s) && !/^r\$/.test(t.n) && !(T[i - 1] && T[i - 1].n === "r$") && !(T[i + 1] && /^(reais|mil)$/.test(T[i + 1].n))) continue;
+    let c = s.includes(",") ? Math.round(+s.replace(/\./g, "").replace(",", ".") * 100) : /^\d{1,3}(\.\d{3})+$/.test(s) ? +s.replace(/\./g, "") * 100 : Math.round(+s * 100);
+    use(i); if (T[i - 1] && T[i - 1].n === "r$") use(i - 1);
+    if (T[i + 1] && /^mil$/.test(T[i + 1].n)) { c *= 1000; use(i + 1); }
+    if (T[i + 1] && /^(reais|real|conto|contos|pila)$/.test(T[i + 1].n)) use(i + 1);
+    r.amount = c;
+  }
+  if (!r.amount) r.warn.push("valor não encontrado");
+  // tipo pela intenção
+  const has = re => T.some(t => re.test(t.n));
+  T.forEach((t, i) => { if (/^(recebi|recebido|recebida|ganhei|entrou|entrada|paguei|gastei|comprei|transferi|apliquei|guardei|estorno|estornado|estornaram)$/.test(t.n)) use(i); });
+  const isIn = has(/^(recebi|recebido|recebida|ganhei|entrou|entrada|salario|reembolso|reembolsado|rendimento|freela|freelance)$/) || raw.startsWith("+");
+  const isTr = has(/^(transferi|transferencia|apliquei|guardei)$/), isRefund = has(/^(estorno|estornado|estornaram)$/);
+  // conta ou cartão pelo nome cadastrado
+  const nameHit = list => { let best = null; list.forEach(x => { const words = norm(x.name).replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(w => w.length >= 3 && !QC_GEN.has(w)); T.forEach((t, i) => { if (!t.used && words.includes(t.n) && !best) best = {x, i}; }); }); return best; };
+  const ch = nameHit(cards), ah = nameHit(accs);
+  const mark = i => { use(i); let j = i - 1; while (T[j] && !T[j].used && (QC_CONN.has(T[j].n) || QC_GEN.has(T[j].n))) { use(j); j--; } };
+  const genCard = T.findIndex(t => !t.used && /^(cartao|credito)$/.test(t.n)), genAcc = T.findIndex(t => !t.used && /^(debito|pix|dinheiro|boleto|transferencia)$/.test(t.n));
+  if (isTr) {
+    r.kind = "transferencia";
+    const hits = []; accs.forEach(a => { const words = norm(a.name).replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(w => w.length >= 3 && !QC_GEN.has(w)); T.forEach((t, i) => { if (words.includes(t.n) || (/^poupanca$/.test(t.n) && /poupan/i.test(a.name + (a.type || "")))) hits.push({a, i}); }); });
+    const to = hits.find(h => T[h.i - 1] && /^(para|pra|pro|na|no)$/.test(T[h.i - 1].n)) || hits[hits.length - 1];
+    if (to) { r.toAccountId = to.a.id; mark(to.i); }
+    const from = hits.find(h => h !== to && h.a.id !== r.toAccountId);
+    r.accountId = from ? from.a.id : (accs.find(a => a.id !== r.toAccountId) || {}).id || "";
+    if (from) mark(from.i);
+    if (!r.toAccountId) r.warn.push("conta de destino não encontrada");
+  } else if (!isIn && (ch || genCard >= 0) && cards.length && !(genAcc >= 0 && ah)) {
+    r.kind = isRefund ? "cartao_estorno" : "cartao_despesa";
+    r.cardId = ch ? ch.x.id : cards.length === 1 ? cards[0].id : (cards.find(c => c.id === S.selCard) || cards[0]).id;
+    if (ch) mark(ch.i); if (genCard >= 0) mark(genCard);
+    if (!ch && cards.length > 1) r.warn.push(`cartão não informado: usei ${get("cards", r.cardId).name}`);
+  } else {
+    r.kind = isIn ? "receita" : "despesa";
+    r.accountId = ah ? ah.x.id : (accs.find(a => a.id === S.selAccount) || accs[0] || {}).id || "";
+    if (ah) mark(ah.i); if (genAcc >= 0) use(genAcc);
+    if (!accs.length) r.warn.push("cadastre uma conta");
+  }
+  // situação
+  T.forEach((t, i) => {
+    if (/^(pendente|agendado|agendada|vence|previsto|prevista)$/.test(t.n)) { r.status = "pendente"; use(i); }
+    if (/^(a|vou)$/.test(t.n) && T[i + 1] && /^(pagar|receber)$/.test(T[i + 1].n)) { r.status = "pendente"; use(i, i + 1); }
+  });
+  if (!r.status) r.status = (r.kind === "despesa" || r.kind === "receita" || r.kind === "transferencia") && r.date > today ? "pendente" : "efetivada";
+  if (r.kind.startsWith("cartao")) r.status = "efetivada";
+  if (r.inst > 1 && r.kind !== "cartao_despesa") { r.warn.push("parcelas só valem para compras no cartão"); r.inst = 1; }
+  // descrição: o que sobrou, sem conectivos nas pontas
+  const left = T.filter(t => !t.used).map(t => t.o.replace(/[.,;:!?]+$/, ""));
+  while (left.length && QC_CONN.has(norm(left[0]))) left.shift();
+  while (left.length && (QC_CONN.has(norm(left[left.length - 1])) || QC_GEN.has(norm(left[left.length - 1])))) left.pop();
+  let desc = left.join(" ").trim();
+  // categoria: regra aprendida, histórico, nome da categoria na frase ou palavras comuns
+  const type = r.kind === "receita" ? "receita" : "despesa";
+  r.catId = "";
+  if (r.kind !== "transferencia") {
+    const IX = bkCatIndex(), c1 = desc ? bkCategorize(desc, type, IX) : {catId: ""};
+    r.catId = c1.catId;
+    const cats = L("categories").filter(c => c.type === type), nd = norm(desc || raw);
+    if (!r.catId) { const c = cats.find(c => norm(c.name).length >= 4 && nd.includes(norm(c.name))); if (c) r.catId = c.id; }
+    if (!r.catId) for (const [re, key] of QC_HINTS) if (re.test(nd)) { const c = cats.find(c => norm(c.name).includes(key)); if (c) { r.catId = c.id; break; } }
+    if (!r.catId) { const ws = nd.split(/[^a-z0-9]+/).filter(w => w.length >= 4); const c = cats.find(c => norm(c.name).split(/\s+/).filter(cw => cw.length >= 4).some(cw => ws.some(w => cw.startsWith(w) || w.startsWith(cw)))); if (c) r.catId = c.id; }
+  }
+  if (!desc) desc = r.kind === "transferencia" ? "Transferência" : r.kind === "cartao_estorno" ? "Estorno" : r.catId ? get("categories", r.catId).name : "Lançamento";
+  r.desc = desc.charAt(0).toUpperCase() + desc.slice(1);
+  r.ok = r.amount > 0 && (r.kind.startsWith("cartao") ? !!r.cardId : !!r.accountId) && (r.kind !== "transferencia" || !!r.toAccountId);
+  return r;
+}
+function qcDraft(r){
+  const isCard = r.kind.startsWith("cartao"), clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+  return newDraft(clean({kind: isCard ? "cartao" : r.kind, cardKind: isCard ? r.kind : "cartao_despesa", description: r.desc, amount: centsToInput(r.amount), date: r.date, status: r.status,
+    accountId: r.accountId || undefined, toAccountId: r.toAccountId || "", cardId: r.cardId || undefined, categoryId: r.catId || "", installments: String(r.inst || 1), invoice: isCard && r.cardId ? invoiceFor(get("cards", r.cardId), r.date) : "", notes: "Captura rápida"}));
+}
+const QC = {dict: null, listening: false, partial: ""};
+function qcRow(r, i){
+  const src = r.kind === "transferencia" ? `${esc(get("accounts", r.accountId)?.name || "?")} → ${esc(get("accounts", r.toAccountId)?.name || "?")}` : r.cardId ? esc(get("cards", r.cardId)?.name || "") + (r.inst > 1 ? ` · ${r.inst}x` : "") : esc(get("accounts", r.accountId)?.name || "");
+  const kindL = {despesa: "Despesa", receita: "Receita", transferencia: "Transferência", cartao_despesa: "Cartão", cartao_estorno: "Estorno"}[r.kind];
+  const sg = r.kind === "receita" || r.kind === "cartao_estorno" ? "+" : r.kind === "transferencia" ? "" : "−";
+  return `<div class="qc-row${r.ok ? "" : " bad"}">
+    <div class="qc-main"><b>${esc(r.desc)}</b><span class="small muted">${kindL} · ${fdateShort(r.date)}${r.status === "pendente" ? " · pendente" : ""} · ${src}${r.catId ? ` · ${esc(get("categories", r.catId)?.name || "")}` : ""}</span>${r.warn.length ? `<span class="small qc-warn">${esc(r.warn.join("; "))}</span>` : ""}</div>
+    <span class="num ${sg === "+" ? "pos" : sg ? "neg" : ""}">${r.amount ? sg + money(r.amount) : "—"}</span>
+    <button type="button" class="btn sm" data-act="qc-edit" data-i="${i}">Editar</button>
+  </div>`;
+}
+function qcPreview(){
+  const box = $("#qc-prev"), ta = $("#qc-text"); if (!box || !ta) return;
+  QC.rows = ta.value.split(/\n+/).map(qcParse).filter(Boolean);
+  const ok = QC.rows.filter(r => r.ok).length;
+  box.innerHTML = QC.rows.length ? QC.rows.map(qcRow).join("") : `<p class="small muted">Exemplos: <i>120 posto shell no cartão nubank</i> · <i>recebi 1500 freela ontem</i> · <i>notebook 3600 em 10x no cartão</i> · <i>aluguel 2100 dia 10 pendente</i> · <i>transferi 500 para poupança</i>. Uma linha por lançamento: dá para colar várias de uma vez, como as anotações do dia no WhatsApp.</p>`;
+  const sb = $("#dlg-foot button[type=submit]"); if (sb) { sb.disabled = !ok; sb.textContent = ok ? `Lançar ${ok}` : "Lançar"; }
+}
+function qcMicBtn(){
+  const can = QC.dict || window.SpeechRecognition || window.webkitSpeechRecognition;
+  return can ? `<button type="button" class="btn sm qc-mic${QC.listening ? " on" : ""}" data-act="qc-mic" aria-pressed="${QC.listening}">${QC.listening ? "■ Parar" : "🎙 Falar"}</button>` : "";
+}
+function qcDict(){ if (!QC.dict && !QC.asked && window.claude && typeof window.claude.use === "function") { QC.asked = true; window.claude.use("dictation").then(d => { QC.dict = d; const w = $("#qc-mic-wrap"); if (w) w.innerHTML = qcMicBtn(); }).catch(() => {}); } }
+qcDict();
+function openQuick(){
+  qcDict();
+  openModal({
+    title: "Captura rápida",
+    body: `<label class="field"><span>Escreva ou fale do jeito que falaria</span><textarea name="qc" id="qc-text" rows="3" placeholder="120 posto shell no cartão nubank" autocomplete="off"></textarea></label>
+      <div class="qc-tools"><span id="qc-mic-wrap">${qcMicBtn()}</span><span class="small muted" id="qc-live"></span></div>
+      <div class="qc-prev" id="qc-prev"></div>`,
+    foot: footSave("Lançar"),
+    onSubmit: () => {
+      qcStop();
+      const rows = (QC.rows || []).filter(r => r.ok); if (!rows.length) return "Nada pronto para lançar. Confira o valor e a conta ou o cartão.";
+      DEDIT = null; let n = 0;
+      for (const r of rows) { const err = commitTx(qcDraft(r)); if (!err) n++; }
+      toast(n === 1 ? "1 lançamento criado pela captura rápida." : `${n} lançamentos criados pela captura rápida.`);
+    }
+  });
+  qcPreview();
+}
+function qcStop(){ if (QC.listening) { try { QC.dict ? QC.dict.stop() : QC.rec && QC.rec.stop(); } catch {} } QC.listening = false; }
+function qcAppend(text){ const ta = $("#qc-text"); if (!ta || !text) return; const t = text.trim(); ta.value = ta.value && !/\n$/.test(ta.value) ? `${ta.value}\n${t}` : ta.value + t; qcPreview(); }
+function qcSetMic(on, live = ""){ QC.listening = on; const w = $("#qc-mic-wrap"); if (w) w.innerHTML = qcMicBtn(); const l = $("#qc-live"); if (l) l.textContent = live; }
+function qcMic(){
+  if (QC.listening) { qcStop(); qcSetMic(false); return; }
+  if (QC.dict) {
+    const d = QC.dict;
+    if (!QC.wired) { QC.wired = true; d.onPartial(({text}) => { const l = $("#qc-live"); if (l) l.textContent = text; }); d.onFinal(({text}) => qcAppend(text)); d.onState(({state}) => qcSetMic(state === "listening", state === "listening" ? "Ouvindo…" : "")); }
+    d.start().catch(e => { qcSetMic(false); if (e && e.code === "not_granted") { QC.dict = null; toast("Microfone não autorizado. Você pode digitar."); } });
+    qcSetMic(true, "Ouvindo…"); return;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
+  const rec = QC.rec = new SR(); rec.lang = "pt-BR"; rec.interimResults = true; rec.continuous = false;
+  rec.onresult = e => { let fin = "", tmp = ""; for (const x of e.results) (x.isFinal ? (fin += x[0].transcript) : (tmp += x[0].transcript)); if (tmp) { const l = $("#qc-live"); if (l) l.textContent = tmp; } if (fin) qcAppend(fin); };
+  rec.onend = () => qcSetMic(false); rec.onerror = () => { qcSetMic(false); toast("Não consegui usar o microfone aqui. Você pode digitar."); };
+  try { rec.start(); qcSetMic(true, "Ouvindo…"); } catch { qcSetMic(false); }
+}
+
 function vImportar(){
   const card = (kind, desc) => { const T = IMP[kind]; return `<section class="panel" style="display:grid;gap:12px;align-content:start">
     <h2>${T.title}</h2><p class="muted">${desc}</p>
@@ -3155,11 +3436,12 @@ function vImportar(){
   <section class="panel bk-hero" id="imp-extrato">
     <h2>Extrato da conta ou fatura do cartão</h2>
     <p class="muted">Baixe o extrato no app ou internet banking do seu banco e escolha o arquivo. O app reconhece as colunas, sugere categorias, baixa as contas pendentes que já estavam lançadas, separa pagamentos de fatura e parcelas e avisa o que já foi importado. Você revisa tudo antes de gravar.</p>
-    <div class="bk-banks">${["OFX", "CSV", "Excel (.xls, .xlsx)"].map(x => `<span class="pill acc">${x}</span>`).join("")}${["Itaú", "Banco do Brasil", "Bradesco", "Sicredi", "Inter", "Nubank", "e outros"].map(x => `<span class="pill">${x}</span>`).join("")}</div>
-    <div class="bk-drop">${hasDest ? `<label class="btn primary" for="bk-file">Escolher arquivo do banco</label><input type="file" id="bk-file" accept=".ofx,.qfx,.csv,.txt,.xls,.xlsx" hidden>` : `<span class="banner">Cadastre uma conta ou um cartão antes. <button class="linkbtn" data-act="new-account">Cadastrar conta</button></span>`}</div>
+    <div class="bk-banks">${["OFX", "CSV", "Excel (.xls, .xlsx)", "PDF"].map(x => `<span class="pill acc">${x}</span>`).join("")}${["Itaú", "Banco do Brasil", "Bradesco", "Sicredi", "Inter", "Nubank", "e outros"].map(x => `<span class="pill">${x}</span>`).join("")}</div>
+    <div class="bk-drop">${hasDest ? `<label class="btn primary" for="bk-file">Escolher arquivo do banco</label><input type="file" id="bk-file" accept=".ofx,.qfx,.csv,.txt,.xls,.xlsx,.pdf,application/pdf" hidden>` : `<span class="banner">Cadastre uma conta ou um cartão antes. <button class="linkbtn" data-act="new-account">Cadastrar conta</button></span>`}</div>
     <details class="bk-help"><summary>Como baixar o extrato no seu banco</summary><ul>
       <li><b>OFX é o formato mais completo</b>: no extrato, procure “Exportar”, “Salvar como” ou “Baixar” e escolha OFX (às vezes aparece como “Money” ou “Quicken”). Itaú, Banco do Brasil, Bradesco, Sicredi e Inter oferecem no internet banking.</li>
       <li><b>Nubank</b>: no app, o extrato da conta pode ser enviado por e-mail em OFX ou CSV; na fatura do cartão, use “Exportar fatura” (CSV ou OFX).</li>
+      <li><b>PDF da fatura ou do extrato</b>: quando o banco só oferece PDF, escolha o arquivo do jeito que baixou. O app lê as linhas com data, descrição e valor, deduz o ano pela data da fatura e separa a coluna de saldo. Se o PDF tiver senha (muitos bancos usam os dígitos do CPF), o app pede na hora e não guarda. PDF escaneado (imagem) não tem texto para ler.</li>
       <li><b>CSV ou Excel</b> também funcionam: o app encontra as colunas de data, descrição e valor (ou crédito e débito). Se não encontrar, você indica as colunas na revisão.</li>
       <li>Pode importar o mesmo período mais de uma vez: o que já foi importado é reconhecido e fica desmarcado.</li>
     </ul></details>
@@ -3246,6 +3528,9 @@ document.addEventListener("click", e => {
       Store.removeMany(L("transactions").filter(t => t.importId === id).map(t => ({col: "transactions", id: t.id}))); closeModal(); toast("Importação desfeita."); break;
     }
     case "bk-cancel": S.bk = null; render(); break;
+    case "quick": openQuick(); break;
+    case "qc-mic": qcMic(); break;
+    case "qc-edit": { qcStop(); const r = (QC.rows || [])[+el.dataset.i]; if (r) openTx(qcDraft(r)); break; }
     case "go-extrato": case "go-planilha": {
       const target = act === "go-extrato" ? "imp-extrato" : "imp-planilha";
       if (S.route !== "importar") location.hash = "importar";
@@ -3323,6 +3608,7 @@ document.addEventListener("click", e => {
   $("#dlg-foot").innerHTML = footSave("Salvar", `<button type="button" class="btn danger spacer" data-act="${del}" data-id="${esc(id)}">Excluir</button>`);
 }, true);
 document.addEventListener("keydown", e => {
+  if (e.target.id === "qc-text" && e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); form.requestSubmit(); return; }
   if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"][data-act]')) { e.preventDefault(); e.target.click(); }
 });
 function planTotal(){ const t = $("#pe-total"); if (!t) return; let c = 0; form.querySelectorAll('input[name^="b_"]').forEach(i => { const v = parseMoney(i.value); if (v > 0) c += v; }); t.textContent = money(c); }
@@ -3340,6 +3626,7 @@ function maskMoney(el, e){
 document.addEventListener("focusin", e => { const el = e.target; if (el.matches && el.matches("input[data-money]") && el.value) { el._msel = true; setTimeout(() => { if (document.activeElement === el) el.select(); }, 0); } });
 document.addEventListener("mouseup", e => { const el = e.target; if (el && el._msel) { el._msel = false; e.preventDefault(); el.select(); } });
 document.addEventListener("input", e => {
+  if (e.target.id === "qc-text") qcPreview();
   if (e.target.matches && e.target.matches("input[data-money]")) maskMoney(e.target, e);
   if (e.target.name && e.target.name.startsWith("b_")) planTotal();
   if (e.target.id === "f-q") { S.f.q = e.target.value; const l = $("#lanc-list"); if (l) l.innerHTML = lancList(); }
