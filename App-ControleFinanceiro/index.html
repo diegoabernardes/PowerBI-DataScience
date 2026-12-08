@@ -509,6 +509,20 @@ dialog form{display:flex;flex-direction:column;max-height:calc(100vh - 34px)}
   .bk-foot .hact .btn{flex:1}
   .bk-tabs label span{font-size:.8rem;padding:6px 4px}
 }
+/* auditoria */
+.au-kpis .v{font-size:1.2rem}
+.au-card{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:var(--r);padding:14px 16px;display:grid;gap:8px}
+.au-card.au-neg{border-left-color:var(--neg)}
+.au-card.ign{opacity:.7;border-left-color:var(--line)}
+.au-h{display:flex;gap:12px;align-items:flex-start}
+.au-h h3{font-size:.98rem;font-weight:600;margin-bottom:2px}
+.au-ic{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--warn-bg);color:var(--warn);font-weight:700}
+.au-card.au-neg .au-ic{background:var(--neg-bg);color:var(--neg)}
+.au-items{border-top:1px solid var(--line);padding-top:6px}
+.au-acts{justify-content:flex-start;flex-wrap:wrap}
+.au-ign summary{cursor:pointer;color:var(--muted);margin:6px 0}
+.au-ign .au-card{margin-top:10px}
+.nav-badge{margin-left:auto;background:var(--neg);color:#fff;border-radius:999px;font-size:.7rem;font-weight:700;min-width:20px;height:20px;padding:0 6px;display:inline-grid;place-items:center}
 @media (prefers-reduced-motion:no-preference){ .btn,.tile,.row{transition:background .12s,border-color .12s} }
 </style>
 
@@ -565,7 +579,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
 
 /* ---------- estado ---------- */
-const COLS = ["accounts", "cards", "categories", "transactions", "budgets", "goals", "rules"];
+const COLS = ["accounts", "cards", "categories", "transactions", "budgets", "goals", "rules", "audit"];
 const S = {
   data: Object.fromEntries(COLS.map(c => [c, new Map()])),
   mode: "loading", loaded: false, stale: false,
@@ -756,11 +770,12 @@ const ICON = {
   fluxo:'<path d="M3 17l5-5 4 3 8-8M15 7h5v5"/>',
   metas:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
   relatorios:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  auditoria:'<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
   irpf:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 17l6-6M9.5 11.5h.01M14.5 16.5h.01"/>',
   mais:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'
 };
 const svg = k => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
-const ROUTES = [["painel","Painel"],["contas","Contas"],["cartoes","Cartões"],["lancamentos","Lançamentos"],["agenda","A pagar e receber"],["fluxo","Saldo dia a dia"],["planejamento","Planejamento"],["metas","Metas"],["balanco","Balanço mensal"],["relatorios","Relatórios"],["irpf","Imposto de Renda"],["importar","Importar dados"],["categorias","Categorias"],["ajustes","Ajustes"]];
+const ROUTES = [["painel","Painel"],["contas","Contas"],["cartoes","Cartões"],["lancamentos","Lançamentos"],["agenda","A pagar e receber"],["auditoria","Auditoria"],["fluxo","Saldo dia a dia"],["planejamento","Planejamento"],["metas","Metas"],["balanco","Balanço mensal"],["relatorios","Relatórios"],["irpf","Imposto de Renda"],["importar","Importar dados"],["categorias","Categorias"],["ajustes","Ajustes"]];
 const BOTTOM = [["painel","Painel"],["contas","Contas"],["cartoes","Cartões"],["lancamentos","Lançam."],["agenda","Agenda"],["mais","Mais"]];
 const COLORS = ["#0d5c4c","#2f6fb0","#7b4bb3","#b0397a","#c2542d","#a87b00","#4f7d2a","#5b6b65"];
 
@@ -843,6 +858,7 @@ function vPainel(){
   const cats = spendByCategory(m); const maxC = cats.length ? cats[0][1] : 1; const totC = sum(cats, c => c[1]);
   const PJ = accs.length ? projection({h: 90, accId: "", sims: false}) : null;
   return head("Painel", `Hoje, ${fdate(today)}`) + `
+  ${(() => { const A = auditOpen(); if (!A.length) return ""; const c = k => A.filter(f => f.type === k).length, parts = [c("parc") && `${c("parc")} em parcelas`, c("dup") && `${c("dup")} ${c("dup") === 1 ? "cobrança duplicada" : "cobranças duplicadas"}`, c("sub") && `${c("sub")} ${c("sub") === 1 ? "assinatura reajustada" : "assinaturas reajustadas"}`, c("bal") && `${c("bal")} ${c("bal") === 1 ? "saldo diferente do banco" : "saldos diferentes do banco"}`].filter(Boolean); return `<p class="banner">A auditoria encontrou ${A.length} ${A.length === 1 ? "ponto" : "pontos"} para conferir: ${parts.join(", ")}. <button class="linkbtn" data-act="nav" data-r="auditoria">Ver auditoria</button></p>`; })()}
   ${PJ && PJ.neg ? `<p class="pj-alert neg"><b>Atenção:</b> pelo previsto, seu saldo fica negativo em <b>${dow(PJ.neg.date)}, ${fdate(PJ.neg.date)}</b> e chega a ${money(PJ.min.close)} em ${fdate(PJ.min.date)}. <button class="linkbtn" data-act="nav" data-r="fluxo">Ver saldo dia a dia</button></p>` : ""}
   ${(() => { const mo = +today.slice(5, 7), y = String(+today.slice(0, 4) - 1); return mo >= 3 && mo <= 5 && L("categories").some(c => c.irpf) ? `<p class="banner">Época da declaração: o <b>dossiê de IRPF ${y}</b> está pronto para conferir com os informes de rendimentos. <button class="linkbtn" data-act="ir-open" data-y="${y}">Abrir dossiê</button></p>` : ""; })()}
   ${late.length ? `<p class="banner">${late.length} ${late.length === 1 ? "conta vencida" : "contas vencidas"} somando ${money(sum(late, i => i.amount))}. <button class="linkbtn" data-act="nav" data-r="agenda">Ver agenda</button></p>` : ""}
@@ -1886,6 +1902,134 @@ function vCategorias(){
     `<div class="grid2"><section class="panel"><h2>Despesas</h2>${list("despesa")}</section><section class="panel"><h2>Receitas</h2>${list("receita")}</section></div>` + rulesPanel();
 }
 
+/* ---------- auditoria ativa ---------- */
+// Verificações automáticas sobre os lançamentos. Cada achado tem uma chave estável; "Ignorar" grava a chave
+// na coleção audit e o achado deixa de aparecer. Tipos: parcelas faltando ou repetidas, assinatura reajustada,
+// cobrança duplicada no mesmo dia e saldo do banco diferente do saldo calculado.
+const AU_TYPES = {
+  parc: {label: "Parcelas", icon: "▦"},
+  sub: {label: "Assinaturas reajustadas", icon: "↗"},
+  dup: {label: "Cobranças duplicadas", icon: "⧉"},
+  bal: {label: "Saldo diferente do banco", icon: "≠"}
+};
+function auHash(s){ let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return "a" + h.toString(36) + s.length.toString(36); }
+const auSrc = t => t.cardId && t.kind !== "pagamento_fatura" ? "c:" + t.cardId : "a:" + (t.accountId || "");
+const auSrcName = t => t.cardId && t.kind !== "pagamento_fatura" ? (get("cards", t.cardId)?.name || "cartão") : (get("accounts", t.accountId)?.name || "conta");
+const auMedian = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
+function auditRun(){
+  const tx = L("transactions"), today = todayISO(), out = [];
+  const ign = new Set(L("audit").map(x => x.id));
+  const add = f => { f.id = auHash(f.key); f.ignored = ign.has(f.id); out.push(f); };
+  // 1. parcelas do cartão: série = cartão + descrição base + total de parcelas + fatura da 1ª parcela
+  const series = new Map();
+  for (const t of tx) {
+    if (t.kind !== "cartao_despesa" || !t.invoice) continue;
+    const p = bkParcel(t.description); if (!p) continue;
+    const origin = addMonthsKey(t.invoice, -(p.n - 1)), key = `${t.cardId}|${norm(p.base)}|${p.N}|${origin}`;
+    if (!series.has(key)) series.set(key, {key, base: p.base, N: p.N, origin, cardId: t.cardId, items: []});
+    series.get(key).items.push({t, n: p.n});
+  }
+  const invWithData = new Set(tx.filter(t => t.cardId && t.invoice && (t.kind === "cartao_despesa" || t.kind === "cartao_estorno")).map(t => `${t.cardId}|${t.invoice}`));
+  for (const s of series.values()) {
+    const card = get("cards", s.cardId); if (!card) continue;
+    const curInv = invoiceFor(card, today), byN = new Map();
+    s.items.forEach(x => { if (!byN.has(x.n)) byN.set(x.n, []); byN.get(x.n).push(x.t); });
+    for (const [n, ts] of byN) if (ts.length > 1) add({type: "parc", sev: "neg", key: `parc-dup|${s.key}|${n}|${ts.map(t => t.id).sort().join(",")}`,
+      title: `${s.base}: parcela ${n}/${s.N} aparece ${ts.length} vezes`, text: `No ${card.name}, fatura de ${fmonth(ts[0].invoice)}. Se não foram compras diferentes, uma delas está sobrando.`, items: ts, fix: {act: "au-del-extra", label: "Excluir a repetida"}});
+    const maxN = Math.max(...byN.keys()), minN = Math.min(...byN.keys());
+    const missing = [];
+    for (let n = minN; n <= s.N; n++) {
+      if (byN.has(n)) continue;
+      const inv = addMonthsKey(s.origin, n - 1);
+      if (n < maxN || (inv < curInv && invWithData.has(`${s.cardId}|${inv}`))) missing.push({n, inv}); // fatura ainda aberta não conta
+    }
+    if (missing.length) add({type: "parc", sev: "warn", key: `parc-miss|${s.key}|${missing.map(m => m.n).join(",")}`,
+      title: `${s.base}: ${missing.length === 1 ? `falta a parcela ${missing[0].n}/${s.N}` : `faltam ${missing.length} parcelas de ${s.N}`}`,
+      text: `${missing.slice(0, 4).map(m => `${m.n}/${s.N} na fatura de ${fmonth(m.inv)}`).join(", ")}${missing.length > 4 ? "…" : ""}, no ${card.name}. Pode ter sumido da fatura ou não ter sido importada.`,
+      items: s.items.map(x => x.t).sort(byDate), fix: {act: "au-add-parc", label: missing.length === 1 ? "Lançar a parcela" : `Lançar as ${missing.length} parcelas`}, data: {miss: missing, ref: s.items[0].t.id, N: s.N, base: s.base}});
+  }
+  // 2. assinaturas: mesma descrição e origem, todo mês, valor estável; a última cobrança subiu
+  const subs = new Map();
+  for (const t of tx) {
+    if (!(t.kind === "cartao_despesa" || (t.kind === "despesa" && t.status === "efetivada")) || bkParcel(t.description)) continue;
+    const k = bkKey(t.description); if (!k) continue;
+    const key = `${auSrc(t)}|${k}`; if (!subs.has(key)) subs.set(key, []); subs.get(key).push(t);
+  }
+  for (const [key, ts0] of subs) {
+    const byM = new Map(); ts0.sort(byDate).forEach(t => byM.set(t.date.slice(0, 7), t)); // uma por mês (a última)
+    const ts = [...byM.values()]; if (ts.length < 3) continue;
+    const last = ts[ts.length - 1], prev = ts.slice(-4, -1), ref = auMedian(prev.map(t => t.amount));
+    const months = ts.map(t => t.date.slice(0, 7)), consecutive = months.slice(-4).every((m, i, a) => i === 0 || addMonthsKey(a[i - 1], 1) === m);
+    if (!consecutive || ts0.length > byM.size + 1) continue; // várias por mês: não é assinatura
+    if (!prev.every(t => Math.abs(t.amount - ref) <= Math.max(50, ref * 0.01))) continue; // valor oscila: conta variável (luz, água)
+    const d = last.amount - ref;
+    if (d >= 100 && d >= ref * 0.02) add({type: "sub", sev: "warn", key: `sub|${key}|${last.id}`,
+      title: `${irBase(last.description)} subiu ${(d / ref * 100).toLocaleString("pt-BR", {maximumFractionDigits: 1})}%`,
+      text: `Passou de ${money(ref)} para ${money(last.amount)} em ${fmonth(last.date.slice(0, 7))} (${auSrcName(last)}), ${money(d * 12)} a mais por ano. Confira se o reajuste foi avisado ou se vale cancelar.`, items: [...prev, last]});
+  }
+  // 3. cobranças duplicadas no mesmo dia: mesma origem, valor e data, descrição parecida
+  const day = new Map();
+  for (const t of tx) {
+    if (!["despesa", "cartao_despesa", "receita"].includes(t.kind) || t.status === "pendente") continue;
+    const key = `${auSrc(t)}|${t.date}|${t.amount}|${t.kind}`; if (!day.has(key)) day.set(key, []); day.get(key).push(t);
+  }
+  for (const [key, ts] of day) {
+    if (ts.length < 2) continue;
+    const grp = ts.filter(t => ts.some(u => u !== t && (bkSim(u.description, t.description) || norm(u.description) === norm(t.description))));
+    if (grp.length < 2 || grp.every(t => bkParcel(t.description))) continue; // parcelas: tratadas na verificação de parcelas
+    add({type: "dup", sev: "neg", key: `dup|${key}|${grp.map(t => t.id).sort().join(",")}`,
+      title: `${irBase(grp[0].description)}: ${grp.length} cobranças iguais no mesmo dia`,
+      text: `${grp.length} × ${money(grp[0].amount)} em ${fdate(grp[0].date)} (${auSrcName(grp[0])}). Pode ser cobrança em dobro do estabelecimento ou lançamento repetido.`, items: grp, fix: {act: "au-del-extra", label: grp.length === 2 ? "Excluir a repetida" : "Excluir as repetidas"}});
+  }
+  // 4. saldo informado pelo banco (extrato importado ou conferência manual) × saldo calculado na mesma data
+  for (const a of L("accounts")) {
+    const sb = a.stmtBal; if (!sb || !sb.date || !Number.isFinite(sb.amount)) continue;
+    const calc = balance(a, {before: addDays(sb.date, 1)}), d = sb.amount - calc;
+    if (Math.abs(d) >= 1) add({type: "bal", sev: "neg", key: `bal|${a.id}|${sb.date}|${sb.amount}|${calc}`,
+      title: `${a.name}: saldo diferente do banco`,
+      text: `Em ${fdate(sb.date)} o banco informa ${money(sb.amount)} e o app calcula ${money(calc)}: ${d > 0 ? "faltam" : "sobram"} ${money(Math.abs(d))} em lançamentos${sb.file ? ` (saldo do arquivo ${sb.file})` : ""}. Pode ser um lançamento esquecido, repetido ou com valor errado.`,
+      fix: {act: "au-adjust", label: "Lançar ajuste"}, data: {acc: a.id, date: sb.date, d}, acc: a.id});
+  }
+  const sevO = {neg: 0, warn: 1};
+  return out.sort((x, y) => sevO[x.sev] - sevO[y.sev]);
+}
+const auditOpen = () => auditRun().filter(f => !f.ignored);
+function auCard(f){
+  return `<article class="au-card au-${f.sev}${f.ignored ? " ign" : ""}">
+    <div class="au-h"><span class="au-ic" aria-hidden="true">${AU_TYPES[f.type].icon}</span><div><h3>${esc(f.title)}</h3><p class="small muted">${esc(f.text)}</p></div></div>
+    ${f.items && f.items.length ? `<div class="au-items">${f.items.map(t => `<div class="ir-it" data-act="edit-tx" data-id="${t.id}" tabindex="0" role="button"><span class="num muted">${fdateShort(t.date)}</span><span class="ir-d">${esc(t.description)}${t.invoice ? ` <span class="small muted">· fatura ${fmonth(t.invoice)}</span>` : ""}</span><span class="num">${money(t.amount)}</span></div>`).join("")}</div>` : ""}
+    <div class="hact au-acts">${f.ignored ? `<button class="btn sm" data-act="au-restore" data-id="${f.id}">Voltar a mostrar</button>` : `${f.fix ? `<button class="btn sm primary" data-act="${f.fix.act}" data-id="${f.id}">${f.fix.label}</button>` : ""}${f.acc ? `<button class="btn sm" data-act="au-bank" data-id="${esc(f.acc)}">Informar saldo de novo</button>` : ""}<button class="btn sm ghost" data-act="au-ignore" data-id="${f.id}">Ignorar</button>`}</div>
+  </article>`;
+}
+function vAuditoria(){
+  const all = auditRun(), open = all.filter(f => !f.ignored), ign = all.filter(f => f.ignored);
+  const accs = L("accounts"), noBal = accs.filter(a => !a.stmtBal);
+  const cnt = k => open.filter(f => f.type === k).length;
+  return head("Auditoria", "Verificações automáticas nos seus lançamentos", accs.length ? `<button class="btn" data-act="au-bank" data-id="">Conferir saldo com o banco</button>` : "") + `
+  <section class="kpis au-kpis" aria-label="Resumo da auditoria">${Object.keys(AU_TYPES).map(k => `<div class="kpi"><div class="eyebrow">${AU_TYPES[k].label}</div><div class="v ${cnt(k) ? (k === "sub" || k === "parc" ? "" : "neg") : "pos"}">${cnt(k) || "✓"}</div><div class="h">${cnt(k) ? (cnt(k) === 1 ? "1 ponto para conferir" : `${cnt(k)} pontos para conferir`) : "nada encontrado"}</div></div>`).join("")}</section>
+  ${open.length ? open.map(auCard).join("") : `<p class="pj-alert pos">Tudo certo: nenhuma parcela faltando ou repetida, nenhum reajuste de assinatura, nenhuma cobrança duplicada${accs.some(a => a.stmtBal) ? " e os saldos batem com o banco" : ""}.</p>`}
+  ${noBal.length ? `<p class="small muted">Para comparar o saldo com o banco, importe o extrato em OFX (ou CSV/Excel com coluna de saldo) ou use “Conferir saldo com o banco”${noBal.length < accs.length ? ` (falta em: ${noBal.map(a => esc(a.name)).join(", ")})` : ""}.</p>` : ""}
+  ${ign.length ? `<details class="au-ign"><summary>${ign.length} ${ign.length === 1 ? "ponto ignorado" : "pontos ignorados"}</summary>${ign.map(auCard).join("")}</details>` : ""}
+  <p class="small muted">O que é verificado: parcelas do cartão que faltam ou se repetem nas faturas, assinaturas cobradas todo mês com valor estável que subiu, cobranças iguais no mesmo dia e na mesma conta ou cartão, e o saldo informado pelo banco comparado ao saldo calculado na mesma data. Roda sozinho sempre que algo muda.</p>`;
+}
+function auFind(id){ return auditRun().find(f => f.id === id); }
+function openBankBal(accId){
+  const accs = L("accounts"), a = get("accounts", accId) || accs[0]; if (!a) return;
+  openModal({
+    title: "Conferir saldo com o banco",
+    body: `${field("Conta", `<select name="acc" id="bb-acc">${opts(accs, a.id)}</select>`)}
+      <div class="frow">${field("Data do saldo", `<input type="date" name="date" id="bb-date" value="${todayISO()}" max="${todayISO()}" required>`)}${field("Saldo no banco (R$)", `<input name="amount" id="bb-amount" inputmode="decimal" data-money data-neg class="num" placeholder="0,00" required>`, "Saldo no fim do dia, como aparece no app do banco.")}</div>`,
+    foot: footSave("Conferir"),
+    onSubmit: fd => {
+      const acc = get("accounts", fd.acc), v = parseMoney(fd.amount); if (!acc) return "Escolha a conta.";
+      if (!Number.isFinite(v) || !String(fd.amount).trim()) return "Informe o saldo, por exemplo 1.234,56.";
+      Store.put("accounts", {...acc, stmtBal: {date: fd.date, amount: v, file: "", at: Date.now()}});
+      const calc = balance(acc, {before: addDays(fd.date, 1)});
+      toast(Math.abs(v - calc) < 1 ? "Saldo confere com o banco." : `Diferença de ${money(Math.abs(v - calc))}. Veja a auditoria.`);
+    }
+  });
+}
+
 function vAjustes(){
   const n = L("transactions").length;
   return head("Ajustes", "", "") + `
@@ -1908,6 +2052,7 @@ function vAjustes(){
 }
 function vMais(){
   return head("Mais", "", "") + `<section class="panel"><div class="list-simple">
+    <div><a class="linkbtn" href="#auditoria">Auditoria</a><span class="muted small">${(n => n ? `${n} ${n === 1 ? "ponto" : "pontos"} para conferir` : "Parcelas, assinaturas, duplicadas e saldo")(auditOpen().length)}</span></div>
     <div><a class="linkbtn" href="#fluxo">Saldo dia a dia</a><span class="muted small">Lista e calendário, simulador</span></div>
     <div><a class="linkbtn" href="#metas">Metas</a><span class="muted small">Quanto guardar por mês</span></div>
     <div><a class="linkbtn" href="#planejamento">Planejamento</a><span class="muted small">Limite de gasto por categoria</span></div>
@@ -1921,10 +2066,11 @@ function vMais(){
 }
 
 /* ---------- render ---------- */
-const VIEWS = {painel: vPainel, contas: vContas, cartoes: vCartoes, lancamentos: vLancamentos, agenda: vAgenda, fluxo: vFluxo, metas: vMetas, planejamento: vPlanejamento, balanco: vBalanco, relatorios: vRelatorios, irpf: vIrpf, importar: vImportar, categorias: vCategorias, ajustes: vAjustes, mais: vMais};
+const VIEWS = {painel: vPainel, contas: vContas, cartoes: vCartoes, lancamentos: vLancamentos, agenda: vAgenda, auditoria: vAuditoria, fluxo: vFluxo, metas: vMetas, planejamento: vPlanejamento, balanco: vBalanco, relatorios: vRelatorios, irpf: vIrpf, importar: vImportar, categorias: vCategorias, ajustes: vAjustes, mais: vMais};
 function render(){
-  $("#nav-side").innerHTML = ROUTES.map(([r, l]) => `<a href="#${r}" ${S.route === r ? 'aria-current="page"' : ""}>${svg(r)}<span>${l}</span></a>`).join("");
-  $("#nav-bottom").innerHTML = BOTTOM.map(([r, l]) => `<a href="#${r}" ${S.route === r || (r === "mais" && ["fluxo", "metas", "planejamento", "balanco", "relatorios", "irpf", "importar", "categorias", "ajustes"].includes(S.route)) ? 'aria-current="page"' : ""}>${svg(r)}<span>${l}</span></a>`).join("");
+  const nAu = S.loaded ? auditOpen().length : 0;
+  $("#nav-side").innerHTML = ROUTES.map(([r, l]) => `<a href="#${r}" ${S.route === r ? 'aria-current="page"' : ""}>${svg(r)}<span>${l}</span>${r === "auditoria" && nAu ? `<b class="nav-badge" aria-label="${nAu} pontos para conferir">${nAu}</b>` : ""}</a>`).join("");
+  $("#nav-bottom").innerHTML = BOTTOM.map(([r, l]) => `<a href="#${r}" ${S.route === r || (r === "mais" && ["fluxo", "metas", "planejamento", "balanco", "relatorios", "irpf", "importar", "categorias", "ajustes", "auditoria"].includes(S.route)) ? 'aria-current="page"' : ""}>${svg(r)}<span>${l}</span></a>`).join("");
   $("#store-note").textContent = S.mode === "cloud" ? "Dados salvos na sua conta, visíveis só para você." : S.mode === "local" ? "Dados salvos só neste navegador." : "Carregando…";
   const v = $("#view");
   if (!S.loaded) { v.innerHTML = head("Livro-Caixa", "Carregando seus dados…", "") + `<section class="panel"><p class="muted">Buscando contas, cartões e lançamentos.</p></section>`; return; }
@@ -2526,7 +2672,9 @@ function bkOFX(text){
     const date = bkDate(tag(blk, "DTPOSTED").slice(0, 8)), amount = bkAmount(tag(blk, "TRNAMT"));
     if (date && Number.isFinite(amount) && amount && desc) items.push({date, desc, amount, fitid: tag(blk, "FITID"), extra: "", line: i + 1});
   });
-  return {source: "OFX", bank, cc, items};
+  const lb = text.match(/<LEDGERBAL>[\s\S]*?<BALAMT>([^<\r\n]+)[\s\S]*?<DTASOF>(\d{8})/i);
+  const bal = lb ? {amount: bkAmount(bkEnt(lb[1])), date: bkDate(lb[2])} : null;
+  return {source: "OFX", bank, cc, items, bal: bal && Number.isFinite(bal.amount) && bal.date ? bal : null};
 }
 function bkCSV(text, d){
   const rows = []; let row = [], cur = "", q = false;
@@ -2756,6 +2904,18 @@ function bkSetDest(dest){
   } else if (!B.signSet) B.sign = 1;
   bkAnalyze();
 }
+// saldo informado pelo banco no arquivo: LEDGERBAL do OFX ou a coluna Saldo do CSV/Excel na data mais recente
+function bkStmtBal(B){
+  if (B.ofxBal) return B.ofxBal;
+  const T = B.table; if (!T || !T.map || T.hdr < 0) return null;
+  const col = (T.rows[T.hdr] || []).findIndex(c => /^saldo/.test(norm(c))); if (col < 0) return null;
+  const pts = [];
+  for (let i = T.hdr + 1; i < T.rows.length; i++) { const r = T.rows[i] || [], d = bkDate(r[T.map.date]), v = bkAmount(r[col]); if (d && Number.isFinite(v)) pts.push({date: d, amount: v, i}); }
+  if (!pts.length) return null;
+  const asc = pts[0].date <= pts[pts.length - 1].date, max = pts.reduce((m, p) => p.date > m ? p.date : m, "");
+  const same = pts.filter(p => p.date === max), pick = asc ? same[same.length - 1] : same[0];
+  return {date: pick.date, amount: pick.amount};
+}
 function bkFile(input){
   const file = input.files && input.files[0]; if (!file) return;
   input.value = "";
@@ -2780,7 +2940,7 @@ function bkFile(input){
         const text = bkDecode(r.result);
         if (/<OFX>|OFXHEADER/i.test(text.slice(0, 4000)) || ext === "ofx" || ext === "qfx") {
           const o = bkOFX(text);
-          Object.assign(B, {source: "OFX", bank: o.bank || bkBankFrom(name), cc: o.cc, items: o.items});
+          Object.assign(B, {source: "OFX", bank: o.bank || bkBankFrom(name), cc: o.cc, items: o.items, ofxBal: o.bal});
         } else {
           const rows = bkCSV(text, bkDelim(text)), det = bkTableDetect(rows);
           Object.assign(B, {source: "CSV", table: {rows, ...det}, bank: bkBankFrom(name) || bkBankFrom(text.slice(0, 600)), cc: false});
@@ -2789,6 +2949,7 @@ function bkFile(input){
       }
       if (B.table && B.items.length) { const n = norm(B.table.map ? B.table.map.desc.map(c => (B.table.rows[B.table.hdr] || [])[c]).join(" ") : ""); B.cc = /^title|estabelecimento/.test(n) || /fatura|cartao/.test(norm(name)); }
       if (!B.items.length && !(B.table && B.table.rows.length)) return toast("Não encontrei lançamentos neste arquivo. Confira se é um extrato em OFX, CSV ou Excel.");
+      B.stmtBal = bkStmtBal(B);
       S.bk = B;
       if (!B.items.length) B.showCols = true;
       bkSetDest(bkDefaultDest(B.bank, B.cc));
@@ -2958,6 +3119,7 @@ function bkCommit(){
   if (!list.some(x => x.col === "transactions")) return toast("Nada marcado para importar.");
   for (const a of avgPlan) { list.push({col: "transactions", obj: {...a.t, amount: a.avg, reconImport: importId, reconPrev: {status: a.t.status, amount: a.t.amount, date: a.t.date, accountId: a.t.accountId || ""}, updatedAt: now}}); nAvg++; }
   try { const s = JSON.parse(localStorage.getItem("livro-caixa-bkdest") || "{}"); s[`${B.bank || "?"}|${B.cc ? "c" : "a"}`] = B.dest; localStorage.setItem("livro-caixa-bkdest", JSON.stringify(s)); } catch {}
+  if (!isCard && B.stmtBal) { const acc = get("accounts", did); if (acc && (!acc.stmtBal || acc.stmtBal.date <= B.stmtBal.date)) list.push({col: "accounts", obj: {...acc, stmtBal: {...B.stmtBal, file: B.fileName, at: now}}}); }
   S.bk = null;
   Store.putMany(list);
   const parts = [nNew && `${nNew} ${nNew === 1 ? "lançamento" : "lançamentos"}`, nSettle && `${nSettle} ${nSettle === 1 ? "pendente baixado" : "pendentes baixados"}${nRepl ? ` (${nRepl} com o valor real no lugar do previsto)` : ""}`, nInv && `${nInv} ${nInv === 1 ? "pagamento de fatura" : "pagamentos de fatura"}`, nTr && `${nTr} ${nTr === 1 ? "transferência" : "transferências"}`, nFut && `${nFut} parcelas futuras`, nAvg && `${nAvg} ${nAvg === 1 ? "previsto futuro atualizado" : "previstos futuros atualizados"} pela média`].filter(Boolean);
@@ -3256,6 +3418,12 @@ document.addEventListener("click", e => {
     case "bk-flip": if (S.bk) { S.bk.sign *= -1; S.bk.signSet = true; bkAnalyze(); render(); } break;
     case "bk-cols": if (S.bk) { S.bk.showCols = !S.bk.showCols; render(); } break;
     case "rule-del": Store.remove("rules", id); toast("Regra excluída."); break;
+    case "au-ignore": Store.put("audit", {id, at: Date.now()}); toast("Ponto ignorado. Ele fica no fim da auditoria, em ignorados."); break;
+    case "au-restore": Store.remove("audit", id); break;
+    case "au-bank": openBankBal(id); break;
+    case "au-del-extra": { const f = auFind(id); if (!f || !f.items) break; const keep = [...f.items].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))[0]; const del = f.items.filter(t => t !== keep); Store.removeMany(del.map(t => ({col: "transactions", id: t.id}))); toast(del.length === 1 ? "Lançamento repetido excluído." : `${del.length} lançamentos repetidos excluídos.`); break; }
+    case "au-add-parc": { const f = auFind(id); const ref = f && get("transactions", f.data.ref); if (!ref) break; const rp = bkParcel(ref.description), now = Date.now(); Store.putMany(f.data.miss.map((m, i) => ({col: "transactions", obj: {...ref, id: newId() + "p" + i, createdAt: now + i, fitid: "", importId: "", importFile: "", description: `${f.data.base} (${m.n}/${f.data.N})`, invoice: m.inv, date: addMonthsDate(ref.date, m.n - rp.n), notes: "Lançada pela auditoria"}}))); toast(f.data.miss.length === 1 ? "Parcela lançada." : `${f.data.miss.length} parcelas lançadas.`); break; }
+    case "au-adjust": { const f = auFind(id); if (!f) break; const {acc, date, d} = f.data; Store.put("transactions", {id: newId(), createdAt: Date.now(), kind: d > 0 ? "receita" : "despesa", description: "Ajuste de conferência com o banco", amount: Math.abs(d), date, accountId: acc, status: "efetivada", categoryId: "", groupId: "", notes: "Criado pela auditoria para igualar o saldo do banco"}); toast("Ajuste lançado: o saldo agora bate com o banco."); break; }
     case "plan-month": S.planMonth = addMonthsKey(S.planMonth, +el.dataset.d); render(); break;
     case "plan-edit": openPlanEdit(S.planMonth); break;
     case "plan-copy": planCopy(S.planMonth); break;

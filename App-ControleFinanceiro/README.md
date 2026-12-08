@@ -51,6 +51,12 @@ Aplicativo web de uma página só (HTML + JavaScript, sem dependências) para co
     - limites ultrapassados;
     - lançamentos marcados que ainda estão pendentes.
   - **De março a maio**, o Painel avisa que o dossiê do ano anterior está pronto para conferir com os informes de rendimentos.
+- **Auditoria**: verificações automáticas que rodam sempre que algo muda, com contador no menu e aviso no Painel.
+  - **Parcelas do cartão** que faltam numa fatura já fechada ou que aparecem repetidas. Há botão para lançar a parcela que falta ou excluir a repetida.
+  - **Assinaturas reajustadas**: cobrança todo mês com valor estável que subiu, com o percentual e quanto custa a mais por ano. Contas que variam, como luz e água, ficam de fora.
+  - **Cobranças duplicadas** no mesmo dia, mesma conta ou cartão e mesmo valor, com descrição parecida.
+  - **Saldo do banco diferente do calculado**: o saldo vem do OFX (LEDGERBAL), da coluna Saldo do CSV/Excel ou de uma conferência manual. Há botão para lançar um ajuste.
+  - Cada ponto pode ser ignorado e depois voltar a ser mostrado.
 - **Campos de valor com máscara**: os dígitos entram pelos centavos (digitar 1234 vira 12,34), sem precisar digitar a vírgula. O teclado numérico abre no celular, um valor colado é reconhecido e o saldo inicial da conta aceita sinal de menos.
 - **Backup** em JSON (copiar e importar).
 
