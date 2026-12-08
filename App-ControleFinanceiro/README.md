@@ -45,7 +45,6 @@ Aplicativo web de uma página só (HTML + JavaScript, sem dependências) para co
 
 - **Publicado no claude.ai**: os dados ficam salvos na conta Claude do usuário, em uma área privada que só ele vê.
 - **Localmente**: abra o `index.html` no navegador. Nesse caso, os dados ficam salvos só naquele navegador (localStorage).
-- **Em outra IA ou fora do Claude**: use o `livro-caixa-standalone.html`, o mesmo app como página HTML completa (com `<!doctype>`, `<head>` e `<body>`) e com os dados no localStorage. O `GEMINI.md` traz o contexto do código (funcionalidades, modelo de dados, organização e regras) para colar junto ao pedir mudanças.
 
 ## Regra da fatura
 
